@@ -74,6 +74,12 @@ PanelWindow {
             property string targetSink: ""
             command: ["sh", "-c", "TARGET=\"" + targetSink + "\" && pactl set-default-sink \"$TARGET\" && pactl list short sink-inputs | awk '{print $1}' | xargs -I {} pactl move-sink-input {} \"$TARGET\""]
         }
+
+        Process {
+            id: volumeSound
+            command: ["paplay", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]
+        }
+
         Item {
             id: sinkToggleBtn
             width: 24
@@ -562,6 +568,10 @@ PanelWindow {
                                     let vols = root.audioWidget.mediaPlayerVolumes.slice();
                                     vols[delegate.index] = vol;
                                     root.audioWidget.mediaPlayerVolumes = vols;
+
+                                    // Feedback sound (skipped if the previous one is still playing)
+                                    if (!volumeSound.running)
+                                        volumeSound.running = true;
                                 }
                             }
                         }

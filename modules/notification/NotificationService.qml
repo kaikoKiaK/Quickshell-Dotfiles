@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 
 Singleton {
@@ -38,6 +39,16 @@ Singleton {
         }
     }
 
+    Process {
+        id: soundProc
+        command: ["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"]
+    }
+
+    function playSound() {
+        if (!soundProc.running)
+            soundProc.running = true;
+    }
+
     NotificationServer {
         id: server
         keepOnReload: true
@@ -50,6 +61,7 @@ Singleton {
             n.tracked = true;
             if (root.dnd)
                 return;
+            root.playSound();
             if (root.current && root.current !== n)
                 root.current.expire();
             root.current = n;
