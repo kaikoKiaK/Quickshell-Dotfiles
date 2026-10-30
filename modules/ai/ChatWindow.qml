@@ -202,6 +202,16 @@ Item {
             spacing: 6
             clip: true
 
+            // Keep the newest message in view when one is added, and follow
+            // the assistant response as it streams while the user is near
+            // the bottom.
+            onCountChanged: Qt.callLater(() => chatView.positionViewAtEnd())
+            onContentHeightChanged: {
+                const distanceFromBottom = chatView.contentHeight - chatView.height - chatView.contentY;
+                if (distanceFromBottom < chatView.height * 0.25)
+                    Qt.callLater(() => chatView.positionViewAtEnd());
+            }
+
             delegate: Item {
                 id: messageItem
                 required property string msgRole
