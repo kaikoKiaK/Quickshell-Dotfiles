@@ -202,15 +202,33 @@ Item {
             spacing: 6
             clip: true
 
-            // Keep the newest message in view when one is added, and follow
-            // the assistant response as it streams while the user is near
-            // the bottom.
-            onCountChanged: Qt.callLater(() => chatView.positionViewAtEnd())
+            // Follow the newest content as it streams in. The content height
+            // becomes an estimate once the growing message pushes earlier
+            // delegates out of the cache, so measure the distance from the
+            // last delegate instead of relying on contentHeight.
+            property bool followOutput: true
+
+            function distanceToBottom() {
+                const last = itemAtIndex(count - 1);
+                if (last === null)
+                    return Infinity;
+                return (last.y + last.height) - (contentY + height);
+            }
+
+            // Sending or receiving a message always snaps to the bottom.
+            onCountChanged: {
+                followOutput = true;
+                Qt.callLater(() => chatView.positionViewAtEnd());
+            }
             onContentHeightChanged: {
-                const distanceFromBottom = chatView.contentHeight - chatView.height - chatView.contentY;
-                if (distanceFromBottom < chatView.height * 0.25)
+                if (followOutput)
                     Qt.callLater(() => chatView.positionViewAtEnd());
             }
+
+            // Let the user scroll up to read older messages mid-stream, and
+            // resume following once they come back to the bottom.
+            onMovementStarted: followOutput = false
+            onMovementEnded: followOutput = distanceToBottom() <= 4
 
             delegate: Item {
                 id: messageItem

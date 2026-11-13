@@ -26,7 +26,7 @@ PanelWindow {
         id: mediaPopout
         width: {
             var base = 300;
-            var pCount = root.audioWidget.mediaPlayers.length;
+            var pCount = root.audioWidget.mediaPlayers.length + root.audioWidget.extraAudioStreams.length;
             if (pCount > 0)
                 base += pCount * 48 + 4 + 125;
             return base + 20;
@@ -68,6 +68,12 @@ PanelWindow {
             property bool isBrave: targetPlayer.indexOf("brave") === 0
 
             command: isBrave ? ["sh", "-c", "idx=$(pactl list sink-inputs | awk '/^Sink Input #/{gsub(\"#\",\"\",$3); idx=$3} /application\\.name = \"Brave\"/{print idx; exit}'); [ -n \"$idx\" ] && pactl set-sink-input-volume \"$idx\" " + Math.round(targetVolume * 100) + "%"] : ["playerctl", "--player=" + targetPlayer, "volume", String(targetVolume)]
+        }
+        Process {
+            id: setSinkInputVolProc
+            property int targetIndex: -1
+            property real targetVolume: 0
+            command: ["sh", "-c", "pactl set-sink-input-volume " + targetIndex + " " + Math.round(targetVolume * 100) + "%"]
         }
         Process {
             id: switchAudioSink
@@ -442,8 +448,8 @@ PanelWindow {
 
             Item {
                 id: slidersArea
-                width: root.audioWidget.mediaPlayers.length * 44
-                visible: root.audioWidget.mediaPlayers.length > 0
+                width: (root.audioWidget.mediaPlayers.length + root.audioWidget.extraAudioStreams.length) * 44
+                visible: root.audioWidget.mediaPlayers.length + root.audioWidget.extraAudioStreams.length > 0
                 height: parent.height
 
                 Behavior on width {
@@ -461,118 +467,66 @@ PanelWindow {
                     Repeater {
                         model: root.audioWidget.mediaPlayers
 
-                        delegate: Item {
-                            id: delegate
-                            width: 40
-                            height: parent.height
-
+                        delegate: PlayerVolumeSlider {
                             required property int index
                             required property var modelData
+                            height: parent.height
 
-                            property real displayVolume: {
+                            label: modelData.split(".")[0].toUpperCase()
+                            volume: {
                                 let vols = root.audioWidget.mediaPlayerVolumes;
                                 return index < vols.length ? vols[index] : 0;
                             }
-                            property real dragVolume: -1
+                            accentTop: modelData.indexOf("brave") === 0 ? "#ff5301" : modelData.indexOf("spotify") === 0 ? "#34bb63" : "#8caaee"
+                            accentBottom: modelData.indexOf("brave") === 0 ? "#ff2301" : modelData.indexOf("spotify") === 0 ? "#32834e" : "#8caaee"
 
-                            Rectangle {
-                                id: track
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: 24
-                                width: trackHover.hovered ? 10 : 6
-                                height: parent.height - 56
-                                radius: width / 2
-                                color: "#2a2a2a"
+                            onVolumeDragged: function (vol) {
+                                setPlayerVolProc.targetPlayer = modelData;
+                                setPlayerVolProc.targetVolume = vol / 100;
+                                setPlayerVolProc.running = false;
+                                Qt.callLater(() => setPlayerVolProc.running = true);
 
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: 150
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                // Optimistically update so the display already matches
+                                // when dragVolume clears on release — avoids the bounce.
+                                let vols = root.audioWidget.mediaPlayerVolumes.slice();
+                                vols[index] = vol;
+                                root.audioWidget.mediaPlayerVolumes = vols;
 
-                                Rectangle {
-                                    id: fill
-                                    anchors.bottom: parent.bottom
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width
-                                    height: parent.height * Math.min((delegate.dragVolume >= 0 ? delegate.dragVolume : delegate.displayVolume) / 100, 1)
-                                    radius: parent.radius
-                                    gradient: Gradient {
-                                        GradientStop {
-                                            position: 0.0
-                                            color: delegate.modelData.indexOf("brave") === 0 ? "#ff5301" : delegate.modelData.indexOf("spotify") === 0 ? "#34bb63" : "#8caaee"
-                                        }
-                                        GradientStop {
-                                            position: 1.0
-                                            color: delegate.modelData.indexOf("brave") === 0 ? "#ff2301" : delegate.modelData.indexOf("spotify") === 0 ? "#32834e" : "#8caaee"
-                                        }
-                                    }
-                                    Behavior on height {
-                                        NumberAnimation {
-                                            duration: 150
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
+                                // Feedback sound (skipped if the previous one is still playing)
+                                if (!volumeSound.running)
+                                    volumeSound.running = true;
                             }
+                        }
+                    }
 
-                            HoverHandler {
-                                id: trackHover
+                    Repeater {
+                        model: root.audioWidget.extraAudioStreams
+
+                        delegate: PlayerVolumeSlider {
+                            required property int index
+                            required property var modelData
+                            height: parent.height
+
+                            label: modelData.app.toUpperCase()
+                            volume: {
+                                let vols = root.audioWidget.extraAudioVolumes;
+                                return index < vols.length ? vols[index] : 0;
                             }
+                            accentTop: "#cba6f7"
+                            accentBottom: "#a78bfa"
 
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: 4
-                                text: Math.round(delegate.dragVolume >= 0 ? delegate.dragVolume : delegate.displayVolume) + "%"
-                                color: "#888888"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
-                            }
+                            onVolumeDragged: function (vol) {
+                                setSinkInputVolProc.targetIndex = modelData.index;
+                                setSinkInputVolProc.targetVolume = vol / 100;
+                                setSinkInputVolProc.running = false;
+                                Qt.callLater(() => setSinkInputVolProc.running = true);
 
-                            Text {
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 2
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: delegate.modelData.split(".")[0].toUpperCase()
-                                color: "#666666"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                            }
+                                let vols = root.audioWidget.extraAudioVolumes.slice();
+                                vols[index] = vol;
+                                root.audioWidget.extraAudioVolumes = vols;
 
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: function (mouse) {
-                                    updateVol(mouse.y);
-                                }
-                                onReleased: delegate.dragVolume = -1
-                                onPositionChanged: function (mouse) {
-                                    if (pressed)
-                                        updateVol(mouse.y);
-                                }
-                                function updateVol(my) {
-                                    let trackTop = track.y;
-                                    let trackH = track.height;
-                                    let vol = 1 - ((my - trackTop) / trackH);
-                                    vol = Math.max(0, Math.min(100, Math.round(vol * 100)));
-                                    delegate.dragVolume = vol;
-
-                                    setPlayerVolProc.targetPlayer = delegate.modelData;
-                                    setPlayerVolProc.targetVolume = vol / 100;
-                                    setPlayerVolProc.running = false;
-                                    Qt.callLater(() => setPlayerVolProc.running = true);
-
-                                    // Optimistically update so displayVolume already matches
-                                    // when dragVolume clears on release — avoids the bounce.
-                                    let vols = root.audioWidget.mediaPlayerVolumes.slice();
-                                    vols[delegate.index] = vol;
-                                    root.audioWidget.mediaPlayerVolumes = vols;
-
-                                    // Feedback sound (skipped if the previous one is still playing)
-                                    if (!volumeSound.running)
-                                        volumeSound.running = true;
-                                }
+                                if (!volumeSound.running)
+                                    volumeSound.running = true;
                             }
                         }
                     }

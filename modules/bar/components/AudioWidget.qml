@@ -23,6 +23,8 @@ Item {
     property real mediaDuration: 0
     property var mediaPlayers: []
     property var mediaPlayerVolumes: []
+    property var extraAudioStreams: []
+    property var extraAudioVolumes: []
     property var mediaPlayersMeta: []
     property int selectedPlayerIndex: 0
     readonly property string currentPlayerName: (selectedPlayerIndex >= 0 && selectedPlayerIndex < mediaPlayersMeta.length) ? mediaPlayersMeta[selectedPlayerIndex].name : ""
@@ -71,6 +73,7 @@ Item {
             muteReader.running = true;
             mediaMetaReader.running = true;
             playerInfoReader.running = true;
+            extraAudioReader.running = true;
         }
     }
 
@@ -168,6 +171,48 @@ Item {
             } else {
                 root.mediaPlayers = _players;
                 root.mediaPlayerVolumes = _volumes;
+            }
+        }
+    }
+    Process {
+        id: extraAudioReader
+        command: ["sh", "/home/kaiko/.config/quickshell/default/modules/bar/popouts/scripts/get-sink-input-volumes.sh"]
+
+        property var _streams: []
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                let parts = line.split("~|~");
+                if (parts.length < 4)
+                    return;
+                let volume = parseInt(parts[3]);
+                extraAudioReader._streams.push({
+                    index: parseInt(parts[0]),
+                    app: parts[1],
+                    media: parts[2],
+                    volume: isNaN(volume) ? 0 : volume
+                });
+            }
+        }
+
+        onRunningChanged: {
+            if (running) {
+                _streams = [];
+            } else {
+                // Skip streams that already have an MPRIS slider above.
+                let players = root.mediaPlayers.map(p => p.toLowerCase().split(".")[0]);
+                let streams = [];
+                let volumes = [];
+                for (let i = 0; i < _streams.length; i++) {
+                    let app = _streams[i].app.toLowerCase();
+                    let known = players.some(p => p !== "" && (app.indexOf(p) === 0 || p.indexOf(app) === 0));
+                    if (known)
+                        continue;
+                    streams.push(_streams[i]);
+                    volumes.push(_streams[i].volume);
+                }
+                root.extraAudioVolumes = volumes;
+                root.extraAudioStreams = streams;
             }
         }
     }
