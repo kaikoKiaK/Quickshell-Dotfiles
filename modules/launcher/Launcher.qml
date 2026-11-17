@@ -162,16 +162,17 @@ PanelWindow {
                 spacing: 10
 
                 Text {
+                    id: searchIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    text: ""
+                    text: "\uf002" // Nerd Font magnifying glass
                     color: "#8caaee"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 18
+                    font.pixelSize: 16
                 }
 
                 TextInput {
                     id: searchField
-                    width: parent.width - 28
+                    width: parent.width - searchIcon.width - searchRow.spacing
                     height: 40
                     color: "#eeeeee"
                     selectionColor: "#8caaee"

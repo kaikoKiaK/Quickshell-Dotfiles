@@ -195,7 +195,7 @@ PanelWindow {
     Rectangle {
         id: monitorsPopout
         width: 500
-        height: 284
+        height: contentColumn.implicitHeight + contentColumn.anchors.topMargin + contentColumn.anchors.bottomMargin
         y: 0
         anchors.left: parent.left
         anchors.leftMargin: 10
@@ -216,8 +216,12 @@ PanelWindow {
         opacity: Math.min(1, root.progress * 2)
 
         Column {
+            id: contentColumn
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.leftMargin: 22
+            anchors.rightMargin: 22
+            anchors.topMargin: 22
+            anchors.bottomMargin: 32
             spacing: 12
 
             Text {
@@ -323,7 +327,6 @@ PanelWindow {
                 suffix: "%"
                 value: root.brightness
                 fillColor: colors.gammaColor(gammaSlider.effectiveValue)
-                labelColor: "#eeeeee"
                 onCommitted: function (v) {
                     root.brightness = v;
                     gammaSetter.value = v;
@@ -337,7 +340,8 @@ PanelWindow {
                 title: "Temperature"
                 from: 2500
                 to: 6500
-                suffix: "K"
+                suffix: "%"
+                showPercent: true
                 value: root.temperature
                 fillColor: colors.tempColor(temperatureSlider.effectiveValue)
                 onCommitted: function (v) {
@@ -356,7 +360,6 @@ PanelWindow {
                 suffix: "%"
                 value: root.volume
                 fillColor: "#a6da95"
-                labelColor: "#eeeeee"
                 onCommitted: function (v) {
                     root.volume = v;
                     volumeSetter.value = v;

@@ -9,22 +9,24 @@ Item {
     property int value: from
     property real dragValue: -1
     property string fillColor: "#8caaee"
-    property string labelColor: fillColor
+    property bool showPercent: false
     signal committed(int v)
 
     readonly property int effectiveValue: dragValue >= 0 ? Math.round(dragValue) : value
+    readonly property int displayValue: showPercent ? Math.round((effectiveValue - from) / (to - from) * 100) : effectiveValue
 
     anchors.left: parent.left
+    anchors.leftMargin: 3
     anchors.right: parent.right
     anchors.rightMargin: 8
-    implicitHeight: 46
+    implicitHeight: 52
 
     Rectangle {
         id: track
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: 20
+        anchors.topMargin: 30
         height: 8
         radius: 4
         color: "#2a2a2a"
@@ -60,8 +62,8 @@ Item {
 
     Rectangle {
         id: thumb
-        width: 18
-        height: 18
+        width: 30
+        height: 30
         radius: width / 2
         color: slider.dragValue >= 0 ? "#ffffff" : "#dddddd"
         border.color: "#101010"
@@ -69,6 +71,15 @@ Item {
         y: track.y + (track.height - height) / 2
         x: track.x + (slider.effectiveValue - slider.from) / (slider.to - slider.from) * track.width - width / 2
         scale: slider.dragValue >= 0 ? 1.2 : 1.0
+
+        Text {
+            anchors.centerIn: parent
+            text: slider.displayValue + slider.suffix
+            color: "#101010"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
 
         Behavior on x {
             enabled: slider.dragValue < 0
@@ -97,17 +108,6 @@ Item {
         color: "#888888"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 13
-    }
-
-    Text {
-        id: valueText
-        anchors.top: parent.top
-        x: Math.max(0, Math.min(parent.width - width, thumb.x + thumb.width / 2 - width / 2))
-        text: slider.effectiveValue + slider.suffix
-        color: slider.labelColor
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 13
-        font.weight: Font.Bold
     }
 
     MouseArea {

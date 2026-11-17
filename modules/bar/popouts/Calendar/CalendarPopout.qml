@@ -20,6 +20,17 @@ PanelWindow {
     color: "transparent"
     exclusiveZone: 0
 
+    // Calendar view state
+    property date today: new Date()
+    property int viewYear: today.getFullYear()
+    property int viewMonth: today.getMonth()
+
+    function shiftMonth(delta) {
+        const d = new Date(root.viewYear, root.viewMonth + delta, 1);
+        root.viewYear = d.getFullYear();
+        root.viewMonth = d.getMonth();
+    }
+
     // Weather state
     property string weatherTemp: "--°C"
     property string weatherWind: "-- km/h"
@@ -105,8 +116,14 @@ PanelWindow {
         }
     }
 
-    onVisibleChanged: if (visible)
-        weatherReader.running = true
+    onVisibleChanged: {
+        if (visible) {
+            root.today = new Date();
+            root.viewYear = root.today.getFullYear();
+            root.viewMonth = root.today.getMonth();
+            weatherReader.running = true;
+        }
+    }
 
     Timer {
         interval: 300000
@@ -121,14 +138,24 @@ PanelWindow {
         Rectangle {
             id: calendarPopout
             width: 390
-            height: 230
+            // Size to content so months spanning 6 weeks don't overflow,
+            // while keeping the original height for 4/5-week months
+            height: Math.max(calendarColumn.implicitHeight + 2 * 12, 230)
             y: 0
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 8
             color: "#101010"
             border.color: "#2a2a2a"
             border.width: 1
+            clip: true
             transformOrigin: Item.Top
+
+            Behavior on height {
+                NumberAnimation {
+                    duration: 150
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             HoverHandler {
                 onHoveredChanged: root.clockWidget.popupHovered = hovered
@@ -151,6 +178,7 @@ PanelWindow {
             }
 
             Column {
+                id: calendarColumn
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 8
@@ -159,7 +187,7 @@ PanelWindow {
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: Qt.formatDateTime(new Date(), "MMMM yyyy")
+                    text: Qt.formatDateTime(new Date(root.viewYear, root.viewMonth, 1), "MMMM yyyy")
                     color: "#eeeeee"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
@@ -171,63 +199,92 @@ PanelWindow {
                     spacing: 12
 
                     // ── Left: calendar ───────────────────────────────────
-                    Column {
-                        spacing: 6
+                    Item {
+                        id: calendarArea
+                        width: calendarColumnLeft.implicitWidth
+                        height: calendarColumnLeft.implicitHeight
 
-                        Grid {
-                            columns: 7
-                            spacing: 2
+                        Column {
+                            id: calendarColumnLeft
+                            spacing: 6
 
-                            Repeater {
-                                model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
-                                delegate: Text {
-                                    required property string modelData
-                                    width: 34
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: modelData
-                                    color: "#666666"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
+                            Grid {
+                                columns: 7
+                                spacing: 2
+
+                                Repeater {
+                                    model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                                    delegate: Text {
+                                        required property string modelData
+                                        width: 34
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData
+                                        color: "#666666"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
+                                    }
+                                }
+                            }
+
+                            Grid {
+                                id: dayGrid
+                                columns: 7
+                                spacing: 3
+
+                                property int viewYear: root.viewYear
+                                property int viewMonth: root.viewMonth
+                                property bool viewingCurrentMonth: viewYear === root.today.getFullYear() && viewMonth === root.today.getMonth()
+                                property int todayNum: root.today.getDate()
+                                property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
+                                property int firstWeekday: (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7
+                                property int totalCells: firstWeekday + daysInMonth
+
+                                Repeater {
+                                    model: dayGrid.totalCells
+                                    delegate: Rectangle {
+                                        required property int index
+                                        width: 34
+                                        height: 28
+                                        radius: 4
+
+                                        property int dayNum: index - dayGrid.firstWeekday + 1
+                                        property bool isDay: index >= dayGrid.firstWeekday
+                                        property bool isToday: isDay && dayGrid.viewingCurrentMonth && dayNum === dayGrid.todayNum
+
+                                        color: isToday ? "#eeeeee" : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: parent.isDay ? parent.dayNum : ""
+                                            color: parent.isToday ? "#101010" : "#eeeeee"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 14
+                                            font.weight: parent.isToday ? Font.Bold : Font.Normal
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        Grid {
-                            id: dayGrid
-                            columns: 7
-                            spacing: 3
+                        // Swipe left/right over the calendar to change months
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
-                            property var now: new Date()
-                            property int today: now.getDate()
-                            property int currentMonth: now.getMonth() + 1
-                            property int currentYear: now.getFullYear()
-                            property int daysInMonth: new Date(currentYear, currentMonth, 0).getDate()
-                            property int firstWeekday: (new Date(currentYear, currentMonth - 1, 1).getDay() + 6) % 7
-                            property int totalCells: firstWeekday + daysInMonth
+                            property real pressX: 0
+                            property real pressY: 0
 
-                            Repeater {
-                                model: dayGrid.totalCells
-                                delegate: Rectangle {
-                                    required property int index
-                                    width: 34
-                                    height: 28
-                                    radius: 4
+                            onPressed: function (mouse) {
+                                pressX = mouse.x;
+                                pressY = mouse.y;
+                            }
 
-                                    property int dayNum: index - dayGrid.firstWeekday + 1
-                                    property bool isDay: index >= dayGrid.firstWeekday
-                                    property bool isToday: isDay && dayNum === dayGrid.today
-
-                                    color: isToday ? "#eeeeee" : "transparent"
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: parent.isDay ? parent.dayNum : ""
-                                        color: parent.isToday ? "#101010" : "#eeeeee"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 14
-                                        font.weight: parent.isToday ? Font.Bold : Font.Normal
-                                    }
-                                }
+                            onReleased: function (mouse) {
+                                const dx = mouse.x - pressX;
+                                const dy = mouse.y - pressY;
+                                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                                    root.shiftMonth(dx < 0 ? 1 : -1);
                             }
                         }
                     }
@@ -235,7 +292,7 @@ PanelWindow {
                     // ── Vertical divider ─────────────────────────────────
                     Rectangle {
                         width: 1
-                        height: parent.height
+                        height: calendarColumnLeft.implicitHeight
                         color: "#2a2a2a"
                     }
 

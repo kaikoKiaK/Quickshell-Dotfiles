@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
+import Quickshell.Io
 import "logic.js" as Logic
 
 Item {
@@ -11,7 +12,12 @@ Item {
     property string modelName: "gemma4:e2b"
     property string ollamaUrl: "http://127.0.0.1:11434/api/chat"
     property bool waitingForResponse: false
+    property bool recording: false
+    property bool transcribing: false
+    property string transcriptionError: ""
     property var availableModels: []
+    readonly property string speechScript: Qt.resolvedUrl("speech.sh").toString().replace("file://", "")
+    readonly property string micRawPath: "/tmp/quickshell-ai-mic.raw"
     signal escapePressed
 
     Component.onCompleted: fetchModels()
@@ -44,6 +50,100 @@ Item {
     }
     function sendMessage(userText) {
         Logic.sendMessage(userText, root, chatModel, inputField);
+    }
+    function toggleRecording() {
+        if (root.recording)
+            root.stopRecording();
+        else
+            root.startRecording();
+    }
+    function startRecording() {
+        if (root.recording || root.transcribing || root.waitingForResponse)
+            return;
+        root.transcriptionError = "";
+        root.recording = true;
+        recordTimeout.restart();
+        recordProcess.running = true;
+    }
+    function stopRecording() {
+        if (!root.recording)
+            return;
+        root.recording = false;
+        recordTimeout.stop();
+        recordProcess.running = false;
+    }
+    function transcribeRecording() {
+        root.transcribing = true;
+        transcribeProcess.running = true;
+    }
+    function insertTranscript(text) {
+        const transcript = text.trim();
+        if (transcript.length === 0) {
+            root.transcriptionError = "No speech detected.";
+            return;
+        }
+        root.transcriptionError = "";
+        let current = inputField.text;
+        if (current.length > 0 && !/\s$/.test(current))
+            current += " ";
+        inputField.text = current + transcript;
+        inputField.cursorPosition = inputField.text.length;
+        inputField.forceActiveFocus();
+    }
+
+    // Microphone capture and transcription. Recording stops after a minute
+    // as a safety net, then speech.sh turns the raw PCM into text.
+    Timer {
+        id: recordTimeout
+        interval: 60000
+        repeat: false
+        onTriggered: root.stopRecording()
+    }
+
+    Process {
+        id: recordProcess
+        command: ["sh", root.speechScript, "record", root.micRawPath]
+        stderr: StdioCollector {
+            id: recordError
+        }
+        onExited: (exitCode, exitStatus) => {
+            const wasRecording = root.recording;
+            root.recording = false;
+            recordTimeout.stop();
+            if (wasRecording) {
+                const message = recordError.text.trim();
+                root.transcriptionError = message.length > 0 ? message : "Microphone stopped unexpectedly.";
+                return;
+            }
+            if (exitCode !== 0) {
+                const message = recordError.text.trim();
+                root.transcriptionError = message.length > 0 ? message : "Could not access the microphone.";
+                return;
+            }
+            root.transcribeRecording();
+        }
+    }
+
+    Process {
+        id: transcribeProcess
+        command: ["sh", root.speechScript, "transcribe", root.micRawPath]
+        stdout: StdioCollector {
+            id: transcribeOutput
+            waitForEnd: true
+        }
+        stderr: StdioCollector {
+            id: transcribeError
+            waitForEnd: true
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.transcribing = false;
+            if (exitCode === 0) {
+                root.insertTranscript(transcribeOutput.text);
+            } else {
+                const message = transcribeError.text.trim();
+                root.transcriptionError = message.length > 0 ? message : "Transcription failed (exit " + exitCode + ").";
+            }
+        }
     }
     ColumnLayout {
         anchors.fill: parent
@@ -434,6 +534,7 @@ Item {
                 color: "#eeeeee"
                 placeholderTextColor: "#888888"
                 padding: 10
+                rightPadding: 40
                 font.family: "JetBrainsMono Nerd Font"
                 background: Rectangle {
                     color: "#1e1f20"
@@ -443,11 +544,96 @@ Item {
                     root.sendMessage(text);
                     text = "";
                 }
+
+                RoundButton {
+                    id: micButton
+                    anchors.right: parent.right
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    focusPolicy: Qt.NoFocus
+                    enabled: !root.waitingForResponse && !root.transcribing
+                    opacity: enabled ? 1.0 : 0.4
+                    onClicked: root.toggleRecording()
+
+                    HoverHandler {
+                        id: micHoverHandler
+                    }
+
+                    contentItem: Text {
+                        text: "\uf130"
+                        color: root.recording ? "#e06c75" : "#eeeeee"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 15
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        scale: (micHoverHandler.hovered || root.recording) && micButton.enabled ? 1.15 : 1.0
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: 150
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 150
+                            }
+                        }
+                    }
+
+                    background: Rectangle {
+                        radius: width / 2
+                        color: root.recording ? Qt.rgba(0.878, 0.424, 0.459, 0.18)
+                            : micHoverHandler.hovered && micButton.enabled ? Qt.rgba(1, 1, 1, 0.08)
+                            : "transparent"
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 150
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        height: parent.height
+                        radius: width / 2
+                        color: "transparent"
+                        border.color: Qt.rgba(0.878, 0.424, 0.459, 0.6)
+                        border.width: 1
+                        visible: root.recording
+
+                        SequentialAnimation on scale {
+                            running: root.recording
+                            loops: Animation.Infinite
+                            NumberAnimation {
+                                from: 1.0
+                                to: 1.4
+                                duration: 700
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        SequentialAnimation on opacity {
+                            running: root.recording
+                            loops: Animation.Infinite
+                            NumberAnimation {
+                                from: 0.8
+                                to: 0.0
+                                duration: 700
+                            }
+                        }
+                    }
+                }
             }
 
             RoundButton {
                 id: sendMessageButton
-                text: ""
+                text: ""
                 implicitWidth: 40
                 implicitHeight: 40
                 font.pixelSize: 18
@@ -458,13 +644,44 @@ Item {
                     inputField.text = "";
                 }
 
+                contentItem: Text {
+                    text: ""
+                    color: "#101010"
+                    font: sendMessageButton.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    scale: sendButtonHover.containsMouse && sendMessageButton.enabled ? 1.25 : 1.0
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 150
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+
+                background: Rectangle {
+                    radius: width / 2
+                    color: "#EEEEEE"
+                }
+
                 MouseArea {
+                    id: sendButtonHover
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.NoButton
                     hoverEnabled: true
                 }
             }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            visible: root.transcribing || root.transcriptionError.length > 0
+            text: root.transcribing ? "Transcribing…" : root.transcriptionError
+            color: root.transcribing ? "#888888" : "#e06c75"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 11
+            elide: Text.ElideRight
         }
     }
 }
