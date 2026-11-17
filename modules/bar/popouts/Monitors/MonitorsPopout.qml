@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import Quickshell.Io
 import "."
+import "../Animations"
 
 PanelWindow {
     id: root
@@ -22,9 +23,8 @@ PanelWindow {
     readonly property bool open: root.monitorsWidget.showMonitors
     property real progress: open ? 1 : 0
     Behavior on progress {
-        NumberAnimation {
-            duration: 300
-            easing.type: root.open ? Easing.OutCubic : Easing.InCubic
+        Anim {
+            type: Anim.DefaultSpatial
         }
     }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import "../Animations"
 
 Item {
     id: slider
@@ -42,19 +43,16 @@ Item {
 
             Behavior on width {
                 enabled: slider.dragValue < 0
-                NumberAnimation {
-                    duration: 100
-                    easing.type: Easing.OutCubic
+                Anim {
+                    type: Anim.FastSpatial
                 }
             }
             Behavior on color {
-                ColorAnimation {
-                    duration: 120
-                }
+                CAnim {}
             }
             Behavior on opacity {
-                NumberAnimation {
-                    duration: 100
+                Anim {
+                    type: Anim.FastEffects
                 }
             }
         }
@@ -83,21 +81,17 @@ Item {
 
         Behavior on x {
             enabled: slider.dragValue < 0
-            NumberAnimation {
-                duration: 100
-                easing.type: Easing.OutCubic
+            Anim {
+                type: Anim.FastSpatial
             }
         }
         Behavior on scale {
-            NumberAnimation {
-                duration: 120
-                easing.type: Easing.OutBack
+            Anim {
+                type: Anim.FastSpatial
             }
         }
         Behavior on color {
-            ColorAnimation {
-                duration: 100
-            }
+            CAnim {}
         }
     }
 

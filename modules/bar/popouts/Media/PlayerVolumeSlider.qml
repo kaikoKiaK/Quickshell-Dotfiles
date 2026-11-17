@@ -1,4 +1,5 @@
 import QtQuick
+import "../Animations"
 
 Item {
     id: slider
@@ -22,9 +23,8 @@ Item {
         color: "#2a2a2a"
 
         Behavior on width {
-            NumberAnimation {
-                duration: 150
-                easing.type: Easing.OutCubic
+            Anim {
+                type: Anim.FastEffects
             }
         }
 
@@ -46,9 +46,8 @@ Item {
                 }
             }
             Behavior on height {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
+                Anim {
+                    type: Anim.FastEffects
                 }
             }
         }

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "../Animations"
 
 PanelWindow {
     id: root
@@ -151,9 +152,8 @@ PanelWindow {
             transformOrigin: Item.Top
 
             Behavior on height {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
+                Anim {
+                    type: Anim.FastEffects
                 }
             }
 
@@ -163,17 +163,15 @@ PanelWindow {
 
             scale: root.visible ? 1 : 0
             Behavior on scale {
-                NumberAnimation {
-                    duration: 300
-                    easing.type: Easing.OutCubic
+                Anim {
+                    type: Anim.DefaultSpatial
                 }
             }
 
             opacity: root.visible ? 1 : 0
             Behavior on opacity {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
+                Anim {
+                    type: Anim.FastEffects
                 }
             }
 

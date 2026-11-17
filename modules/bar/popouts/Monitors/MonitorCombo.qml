@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import "../Animations"
 
 ComboBox {
     id: combo
@@ -74,6 +75,10 @@ ComboBox {
         highlighted: combo.highlightedIndex === del.index
         background: Rectangle {
             color: del.highlighted ? "#2a2a2a" : "transparent"
+
+            Behavior on color {
+                CAnim {}
+            }
         }
     }
 }

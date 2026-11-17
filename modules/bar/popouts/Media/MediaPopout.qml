@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import Quickshell.Io
+import "../Animations"
 
 PanelWindow {
     id: root
@@ -43,17 +44,15 @@ PanelWindow {
 
         opacity: root.audioWidget.showMediaPopup ? 1 : 0
         Behavior on opacity {
-            NumberAnimation {
-                duration: 150
-                easing.type: Easing.OutCubic
+            Anim {
+                type: Anim.FastEffects
             }
         }
 
         scale: root.visible ? 1 : 0
         Behavior on scale {
-            NumberAnimation {
-                duration: 300
-                easing.type: Easing.OutCubic
+            Anim {
+                type: Anim.DefaultSpatial
             }
         }
 
@@ -153,9 +152,7 @@ PanelWindow {
                                 color: tab.index === root.audioWidget.selectedPlayerIndex ? "#8caaee" : "#2a2a2a"
 
                                 Behavior on color {
-                                    ColorAnimation {
-                                        duration: 150
-                                    }
+                                    CAnim {}
                                 }
 
                                 Text {
@@ -225,18 +222,17 @@ PanelWindow {
                     property int direction: 1   // 1 = slide from right, -1 = slide from left
 
                     ParallelAnimation {
-                        NumberAnimation {
+                        Anim {
                             target: titleArtistColumn
                             property: "x"
                             to: -switchAnim.direction * trackInfoClip.width
-                            duration: 110
-                            easing.type: Easing.InCubic
+                            type: Anim.FastEffects
                         }
-                        NumberAnimation {
+                        Anim {
                             target: titleArtistColumn
                             property: "opacity"
                             to: 0
-                            duration: 110
+                            type: Anim.FastEffects
                         }
                     }
                     ScriptAction {
@@ -246,18 +242,17 @@ PanelWindow {
                         }
                     }
                     ParallelAnimation {
-                        NumberAnimation {
+                        Anim {
                             target: titleArtistColumn
                             property: "x"
                             to: 0
-                            duration: 180
-                            easing.type: Easing.OutCubic
+                            type: Anim.FastEffects
                         }
-                        NumberAnimation {
+                        Anim {
                             target: titleArtistColumn
                             property: "opacity"
                             to: 1
-                            duration: 180
+                            type: Anim.FastEffects
                         }
                     }
                 }
@@ -277,15 +272,12 @@ PanelWindow {
                             font.pixelSize: 35
                             scale: prevPopupHover.hovered ? 1.2 : 1.0
                             Behavior on scale {
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutBack
+                                Anim {
+                                    type: Anim.FastSpatial
                                 }
                             }
                             Behavior on color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
+                                CAnim {}
                             }
                             HoverHandler {
                                 id: prevPopupHover
@@ -311,15 +303,12 @@ PanelWindow {
                             font.pixelSize: 45
                             scale: playPopupHover.hovered ? 1.2 : 1.0
                             Behavior on scale {
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutBack
+                                Anim {
+                                    type: Anim.FastSpatial
                                 }
                             }
                             Behavior on color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
+                                CAnim {}
                             }
                             HoverHandler {
                                 id: playPopupHover
@@ -345,15 +334,12 @@ PanelWindow {
                             font.pixelSize: 35
                             scale: nextPopupHover.hovered ? 1.2 : 1.0
                             Behavior on scale {
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutBack
+                                Anim {
+                                    type: Anim.FastSpatial
                                 }
                             }
                             Behavior on color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
+                                CAnim {}
                             }
                             HoverHandler {
                                 id: nextPopupHover
@@ -386,9 +372,8 @@ PanelWindow {
                             color: "#2a2a2a"
 
                             Behavior on height {
-                                NumberAnimation {
-                                    duration: 150
-                                    easing.type: Easing.OutCubic
+                                Anim {
+                                    type: Anim.FastEffects
                                 }
                             }
 
@@ -398,9 +383,8 @@ PanelWindow {
                                 radius: parent.radius
                                 color: "#8caaee"
                                 Behavior on width {
-                                    NumberAnimation {
-                                        duration: 200
-                                        easing.type: Easing.OutCubic
+                                    Anim {
+                                        type: Anim.DefaultEffects
                                     }
                                 }
                             }
@@ -453,9 +437,8 @@ PanelWindow {
                 height: parent.height
 
                 Behavior on width {
-                    NumberAnimation {
-                        duration: 150
-                        easing.type: Easing.OutCubic
+                    Anim {
+                        type: Anim.FastEffects
                     }
                 }
 
