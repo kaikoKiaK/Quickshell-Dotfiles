@@ -105,7 +105,11 @@ Item {
     }
 
     MouseArea {
+        // Half the thumb sticks out past the track at 0% and 100%,
+        // so extend the hit area to cover the whole thumb.
         anchors.fill: parent
+        anchors.leftMargin: -thumb.width / 2
+        anchors.rightMargin: -thumb.width / 2
         cursorShape: Qt.PointingHandCursor
         onPressed: function (mouse) {
             updateVal(mouse.x);
@@ -117,7 +121,8 @@ Item {
         onReleased: slider.dragValue = -1
 
         function updateVal(mx) {
-            let ratio = Math.max(0, Math.min(1, (mx - track.x) / track.width));
+            let x = mapToItem(slider, mx, 0).x;
+            let ratio = Math.max(0, Math.min(1, (x - track.x) / track.width));
             let v = Math.round(slider.from + ratio * (slider.to - slider.from));
             slider.dragValue = v;
             slider.committed(v);
