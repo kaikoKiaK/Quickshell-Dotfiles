@@ -11,13 +11,15 @@ Item {
     property color accentBottom: "#8caaee"
     property real dragVolume: -1
 
+    readonly property real ratio: Math.max(0, Math.min(1, (dragVolume >= 0 ? dragVolume : volume) / 100))
+
     signal volumeDragged(int volume)
 
     Rectangle {
         id: track
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 24
-        width: trackHover.hovered ? 10 : 6
+        y: 20
+        width: trackHover.hovered || slider.dragVolume >= 0 ? 10 : 6
         height: parent.height - 56
         radius: width / 2
         color: "#2a2a2a"
@@ -33,7 +35,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
-            height: parent.height * Math.min((slider.dragVolume >= 0 ? slider.dragVolume : slider.volume) / 100, 1)
+            height: parent.height * slider.ratio
             radius: parent.radius
             gradient: Gradient {
                 GradientStop {
@@ -46,6 +48,7 @@ Item {
                 }
             }
             Behavior on height {
+                enabled: slider.dragVolume < 0
                 Anim {
                     type: Anim.FastEffects
                 }
@@ -53,17 +56,45 @@ Item {
         }
     }
 
-    HoverHandler {
-        id: trackHover
+    Rectangle {
+        id: thumb
+        width: 30
+        height: 30
+        radius: width / 2
+        x: (slider.width - width) / 2
+        y: track.y + (1 - slider.ratio) * track.height - height / 2
+        color: slider.dragVolume >= 0 ? "#ffffff" : "#dddddd"
+        border.color: "#101010"
+        border.width: 1
+        scale: slider.dragVolume >= 0 ? 1.12 : trackHover.hovered ? 1.06 : 1.0
+
+        Text {
+            anchors.centerIn: parent
+            text: Math.round(slider.ratio * 100) + "%"
+            color: "#101010"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
+
+        Behavior on y {
+            enabled: slider.dragVolume < 0
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+        Behavior on scale {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+        Behavior on color {
+            CAnim {}
+        }
     }
 
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 4
-        text: Math.round(slider.dragVolume >= 0 ? slider.dragVolume : slider.volume) + "%"
-        color: "#888888"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 12
+    HoverHandler {
+        id: trackHover
     }
 
     Text {
