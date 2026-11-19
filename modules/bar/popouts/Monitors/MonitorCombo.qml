@@ -36,7 +36,7 @@ ComboBox {
     popup: Popup {
         y: combo.height + 4
         width: combo.width
-        implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
+        implicitHeight: Math.min(contentItem.implicitHeight + topPadding + bottomPadding, 300)
         padding: 4
 
         onOpened: combo.popupOpened()
@@ -66,11 +66,13 @@ ComboBox {
         width: combo.width
         contentItem: Text {
             text: combo.display(del.modelData)
+            width: del.availableWidth
             color: "#eeeeee"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 13
             verticalAlignment: Text.AlignVCenter
             leftPadding: 8
+            elide: Text.ElideRight
         }
         highlighted: combo.highlightedIndex === del.index
         background: Rectangle {

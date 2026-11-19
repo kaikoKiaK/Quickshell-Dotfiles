@@ -28,7 +28,7 @@ QtObject {
         return stops[stops.length - 1].c;
     }
 
-    function gammaColor(p) {
+    function brightnessColor(p) {
         return stopColor([
             {
                 v: 0,

@@ -351,7 +351,9 @@ Item {
                         id: bubbleContent
                         anchors.fill: parent
                         anchors.margins: 8
-                        sourceComponent: !messageItem.msgDone && messageItem.msgText === "" ? thinkingComponent : messageItem.msgDone ? formattedComponent : plainComponent
+                        // Render markdown while the answer is still streaming;
+                        // the dots only show until the first token arrives.
+                        sourceComponent: !messageItem.msgDone && messageItem.msgText === "" ? thinkingComponent : formattedComponent
                     }
 
                     Component {
@@ -450,19 +452,6 @@ Item {
                     }
 
                     Component {
-                        id: plainComponent
-                        Text {
-                            width: Math.min(implicitWidth, chatView.width * 0.75)
-                            text: messageItem.msgText
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap
-                            color: messageItem.msgRole === "user" ? "#101010" : "#eeeeee"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 15
-                        }
-                    }
-
-                    Component {
                         id: formattedComponent
                         Column {
                             id: contentColumn
@@ -494,7 +483,7 @@ Item {
                                     Component {
                                         id: codeBlockComponent
                                         Rectangle {
-                                            width: codeText.implicitWidth + 20
+                                            width: Math.min(codeText.implicitWidth + 20, chatView.width * 0.75)
                                             height: codeText.implicitHeight + 20
                                             radius: 6
                                             color: "#0d0d0d"
@@ -506,7 +495,7 @@ Item {
                                                 anchors.margins: 10
                                                 anchors.top: parent.top
                                                 anchors.left: parent.left
-                                                width: Math.min(implicitWidth, chatView.width * 0.75) - 20
+                                                width: Math.min(implicitWidth, chatView.width * 0.75 - 20)
                                                 text: segmentLoader.segmentData.content
                                                 wrapMode: Text.Wrap
                                                 color: "#a6e3a1"

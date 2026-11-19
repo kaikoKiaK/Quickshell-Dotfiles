@@ -10,11 +10,9 @@ Item {
     property int value: from
     property real dragValue: -1
     property string fillColor: "#8caaee"
-    property bool showPercent: false
     signal committed(int v)
 
     readonly property int effectiveValue: dragValue >= 0 ? Math.round(dragValue) : value
-    readonly property int displayValue: showPercent ? Math.round((effectiveValue - from) / (to - from) * 100) : effectiveValue
 
     anchors.left: parent.left
     anchors.leftMargin: 3
@@ -72,7 +70,7 @@ Item {
 
         Text {
             anchors.centerIn: parent
-            text: slider.displayValue + slider.suffix
+            text: slider.effectiveValue + slider.suffix
             color: "#101010"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 9
