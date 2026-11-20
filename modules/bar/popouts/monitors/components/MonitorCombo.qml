@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import "../Animations"
+import "../../animations"
 
 ComboBox {
     id: combo
@@ -11,8 +11,8 @@ ComboBox {
     property var display: function (modelData) {
         return modelData.name;
     }
-    signal popupOpened()
-    signal popupClosed()
+    signal popupOpened
+    signal popupClosed
 
     font.family: "JetBrainsMono Nerd Font"
     font.pixelSize: 13

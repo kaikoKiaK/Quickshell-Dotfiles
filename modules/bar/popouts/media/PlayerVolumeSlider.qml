@@ -1,5 +1,5 @@
 import QtQuick
-import "../Animations"
+import "../animations"
 
 Item {
     id: slider

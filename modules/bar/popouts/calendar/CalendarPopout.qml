@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import "../Animations"
+import "../animations"
 
 PanelWindow {
     id: root

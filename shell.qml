@@ -6,9 +6,9 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "modules/bar/"
-import "modules/bar/popouts/Calendar"
-import "modules/bar/popouts/Media"
-import "modules/bar/popouts/Monitors"
+import "modules/bar/popouts/calendar"
+import "modules/bar/popouts/media"
+import "modules/bar/popouts/monitors"
 import "modules/launcher/"
 import "modules/wallpaperChanger"
 import "modules/lockscreen"
