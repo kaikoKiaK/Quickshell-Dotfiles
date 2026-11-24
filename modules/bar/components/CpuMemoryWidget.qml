@@ -189,7 +189,7 @@ Item {
                     }
                 }
                 Text {
-                    text: root.memUsed.toFixed(1) + " / " + root.memTotal.toFixed(1) + " GB"
+                    text: root.memUsed.toFixed(1) + " GB"
                     color: "#eeeeee"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16

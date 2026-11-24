@@ -55,17 +55,17 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#101010"
-        topLeftRadius: 0
+        topLeftRadius: 5
         topRightRadius: 5
-        bottomLeftRadius: 0
+        bottomLeftRadius: 5
         bottomRightRadius: 5
 
         Rectangle {
             anchors.fill: parent
             color: "transparent"
-            topLeftRadius: 0
+            topLeftRadius: 5
             topRightRadius: 5
-            bottomLeftRadius: 0
+            bottomLeftRadius: 5
             bottomRightRadius: 5
             opacity: hoverHandler.hovered ? 0.35 : 0
             Behavior on opacity {
@@ -78,9 +78,9 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            topLeftRadius: 0
+            topLeftRadius: 5
             topRightRadius: 5
-            bottomLeftRadius: 0
+            bottomLeftRadius: 5
             bottomRightRadius: 5
             color: "#ffffff"
             opacity: hoverHandler.hovered ? 0.06 : 0

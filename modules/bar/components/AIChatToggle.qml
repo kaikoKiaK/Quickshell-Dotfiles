@@ -17,10 +17,14 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#101010"
+        topRightRadius: 5
+        bottomRightRadius: 5
 
         Rectangle {
             anchors.fill: parent
             color: "transparent"
+            topRightRadius: 5
+            bottomRightRadius: 5
             opacity: hoverHandler.hovered ? 0.35 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -33,6 +37,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             color: "#ffffff"
+            topRightRadius: 5
+            bottomRightRadius: 5
             opacity: hoverHandler.hovered ? 0.06 : 0
             Behavior on opacity {
                 NumberAnimation {

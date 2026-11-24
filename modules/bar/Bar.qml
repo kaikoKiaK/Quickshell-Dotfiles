@@ -31,6 +31,7 @@ PanelWindow {
     property alias audioWidget: audioWidget
     property alias clockWidget: clockWidget
     property alias monitorsWidget: monitorsWidget
+    property alias systemTrayWidget: systemTrayWidget
 
     Item {
         id: strip
@@ -70,6 +71,7 @@ PanelWindow {
             id: aiChatToggle
             targetScreen: bar.targetScreen
             anchors.left: audioWidget.right
+            anchors.leftMargin: -1
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height - 10
         }
@@ -79,7 +81,7 @@ PanelWindow {
             anchors.left: aiChatToggle.right
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height - 10
-            anchors.leftMargin: -1
+            anchors.leftMargin: 12
         }
 
         ClockWidget {
@@ -92,10 +94,19 @@ PanelWindow {
             // height: parent.height - 10
         }
 
-        CpuMemoryWidget {
-            id: cpuMemoryWidget
+        SystemTrayWidget {
+            id: systemTrayWidget
+            barWindow: bar
             anchors.right: powerControlsWidget.left
             anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height - 10
+        }
+
+        CpuMemoryWidget {
+            id: cpuMemoryWidget
+            anchors.right: systemTrayWidget.left
+            anchors.rightMargin: systemTrayWidget.implicitWidth > 0 ? 12 : 0
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height - 10
         }

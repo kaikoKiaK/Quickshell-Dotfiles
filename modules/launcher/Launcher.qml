@@ -14,6 +14,7 @@ PanelWindow {
     // ── Public API ──────────────────────────────────────────────────────────
     required property ShellScreen targetScreen
     property bool launcherVisible: false
+    property bool showKeybinds: false
     signal closeRequested
 
     // ── Window setup ────────────────────────────────────────────────────────
@@ -70,6 +71,7 @@ PanelWindow {
             searchField.text = "";
             root.selectedIndex = 0;
             root.fileResults = [];
+            root.showKeybinds = false;
             searchField.forceActiveFocus();
         } else {
             fileSearchProcess.running = false;
@@ -81,10 +83,22 @@ PanelWindow {
         root.close();
     }
 
+    function toggleKeybinds() {
+        root.showKeybinds = !root.showKeybinds;
+        searchField.text = "";
+        root.selectedIndex = 0;
+        root.fileResults = [];
+        fileSearchProcess.running = false;
+        if (root.showKeybinds)
+            keybindsPanel.reload();
+        searchField.forceActiveFocus();
+    }
+
     function close() {
         searchField.text = "";
         root.selectedIndex = 0;
         root.fileResults = [];
+        root.showKeybinds = false;
         fileSearchProcess.running = false;
         root.closeRequested();
     }
@@ -172,7 +186,7 @@ PanelWindow {
 
                 TextInput {
                     id: searchField
-                    width: parent.width - searchIcon.width - searchRow.spacing
+                    width: parent.width - searchIcon.width - keybindsButton.width - searchRow.spacing * 2
                     height: 40
                     color: "#eeeeee"
                     selectionColor: "#8caaee"
@@ -184,7 +198,7 @@ PanelWindow {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: "Search applications and files..."
+                        text: root.showKeybinds ? "Search keybinds..." : "Search applications and files..."
                         color: "#444444"
                         font: searchField.font
                         visible: searchField.text === ""
@@ -192,6 +206,12 @@ PanelWindow {
 
                     onTextChanged: {
                         root.selectedIndex = 0;
+                        if (root.showKeybinds) {
+                            fileSearchDebounce.stop();
+                            fileSearchProcess.running = false;
+                            root.fileResults = [];
+                            return;
+                        }
                         var query = searchField.text.trim();
                         if (query.length < 2) {
                             fileSearchDebounce.stop();
@@ -203,6 +223,28 @@ PanelWindow {
                     }
 
                     Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Escape) {
+                            if (root.showKeybinds)
+                                root.toggleKeybinds();
+                            else
+                                root.close();
+                            event.accepted = true;
+                            return;
+                        }
+
+                        if (root.showKeybinds) {
+                            if (event.key === Qt.Key_Down) {
+                                keybindsPanel.scrollBy(48);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Up) {
+                                keybindsPanel.scrollBy(-48);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                event.accepted = true;
+                            }
+                            return;
+                        }
+
                         if (event.key === Qt.Key_Down) {
                             if (root.selectedIndex < root.combinedResults.length - 1)
                                 root.selectedIndex++;
@@ -216,10 +258,38 @@ PanelWindow {
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             root.launchSelected();
                             event.accepted = true;
-                        } else if (event.key === Qt.Key_Escape) {
-                            root.close();
-                            event.accepted = true;
                         }
+                    }
+                }
+
+                Item {
+                    id: keybindsButton
+                    width: 30
+                    height: 40
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: root.showKeybinds ? "#1e1e2e" : (keybindsArea.containsMouse ? "#1a1a1a" : "transparent")
+                        border.color: root.showKeybinds ? "#8caaee" : "transparent"
+                        border.width: 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf11c"
+                            color: root.showKeybinds ? "#8caaee" : (keybindsArea.containsMouse ? "#dddddd" : "#777777")
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 16
+                        }
+                    }
+
+                    MouseArea {
+                        id: keybindsArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleKeybinds()
                     }
                 }
             }
@@ -231,154 +301,170 @@ PanelWindow {
                 color: "#2a2a2a"
             }
 
-            // ── Results list ────────────────────────────────────────────
+            // ── Results list / keybinds panel ───────────────────────────
             Item {
+                id: contentArea
                 width: parent.width
-                height: listView.height
-                implicitHeight: height
+                height: root.showKeybinds ? keybindsPanel.implicitHeight : resultsItem.height
 
-                ListView {
-                    id: listView
-                    anchors.left: parent.left
-                    anchors.right: scrollBar.left
-                    anchors.rightMargin: 4
-                    height: Math.min(5 * 44 + 4 * 2 + 8 + 4, contentHeight + topMargin + bottomMargin)
-                    clip: true
-                    model: root.combinedResults
-                    spacing: 2
-                    topMargin: 8
-                    bottomMargin: 4
-                    boundsBehavior: Flickable.StopAtBounds
+                Item {
+                    id: resultsItem
+                    width: parent.width
+                    height: listView.height
+                    implicitHeight: height
+                    visible: !root.showKeybinds
 
-                    add: Transition {
-                        NumberAnimation {
-                            property: "opacity"
-                            from: 0
-                            to: 1
-                            duration: 120
-                            easing.type: Easing.OutCubic
-                        }
-                        NumberAnimation {
-                            property: "y"
-                            from: listView.y + 8
-                            duration: 120
-                            easing.type: Easing.OutCubic
-                        }
-                    }
+                    ListView {
+                        id: listView
+                        anchors.left: parent.left
+                        anchors.right: scrollBar.left
+                        anchors.rightMargin: 4
+                        height: Math.min(5 * 44 + 4 * 2 + 8 + 4, contentHeight + topMargin + bottomMargin)
+                        clip: true
+                        model: root.combinedResults
+                        spacing: 2
+                        topMargin: 8
+                        bottomMargin: 4
+                        boundsBehavior: Flickable.StopAtBounds
 
-                    remove: Transition {
-                        NumberAnimation {
-                            property: "opacity"
-                            to: 0
-                            duration: 80
-                            easing.type: Easing.InCubic
-                        }
-                        NumberAnimation {
-                            property: "y"
-                            to: listView.y + 8
-                            duration: 80
-                            easing.type: Easing.InCubic
-                        }
-                    }
-
-                    displaced: Transition {
-                        NumberAnimation {
-                            properties: "y"
-                            duration: 140
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: root.combinedResults.length === 0
-                        text: "No results"
-                        color: "#444444"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 14
-                    }
-
-                    delegate: Item {
-                        id: delegateRoot
-                        required property var modelData
-                        required property int index
-                        width: listView.width
-                        height: modelData.kind === "app" ? 44 : 46
-
-                        Loader {
-                            anchors.fill: parent
-                            sourceComponent: {
-                                if (delegateRoot.modelData.kind === "app")
-                                    return appComponent;
-                                if (delegateRoot.modelData.kind === "file")
-                                    return fileComponent;
-                                return calcComponent;
+                        add: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 120
+                                easing.type: Easing.OutCubic
+                            }
+                            NumberAnimation {
+                                property: "y"
+                                from: listView.y + 8
+                                duration: 120
+                                easing.type: Easing.OutCubic
                             }
                         }
 
-                        Component {
-                            id: appComponent
-                            AppEntry {
-                                appName: delegateRoot.modelData.name
-                                appIcon: delegateRoot.modelData.icon
-                                appExec: ""
-                                isSelected: delegateRoot.index === root.selectedIndex
-                                itemIndex: delegateRoot.index
-                                width: listView.width
-
-                                onActivated: root.launchSelected()
-                                onHoverChanged: idx => root.selectedIndex = idx
+                        remove: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                to: 0
+                                duration: 80
+                                easing.type: Easing.InCubic
+                            }
+                            NumberAnimation {
+                                property: "y"
+                                to: listView.y + 8
+                                duration: 80
+                                easing.type: Easing.InCubic
                             }
                         }
 
-                        Component {
-                            id: fileComponent
-                            FileEntry {
-                                fileName: delegateRoot.modelData.name
-                                fileDir: delegateRoot.modelData.dir
-                                fileIcon: delegateRoot.modelData.icon
-                                fallbackGlyph: delegateRoot.modelData.glyph
-                                isSelected: delegateRoot.index === root.selectedIndex
-                                itemIndex: delegateRoot.index
-                                width: listView.width
-
-                                onActivated: root.launchSelected()
-                                onHoverChanged: idx => root.selectedIndex = idx
+                        displaced: Transition {
+                            NumberAnimation {
+                                properties: "y"
+                                duration: 140
+                                easing.type: Easing.OutCubic
                             }
                         }
 
-                        Component {
-                            id: calcComponent
-                            CalcEntry {
-                                label: delegateRoot.modelData.name
-                                isSelected: delegateRoot.index === root.selectedIndex
-                                itemIndex: delegateRoot.index
-                                width: listView.width
-                                onActivated: root.launchSelected()
-                                onHoverChanged: idx => root.selectedIndex = idx
+                        Text {
+                            anchors.centerIn: parent
+                            visible: root.combinedResults.length === 0
+                            text: "No results"
+                            color: "#444444"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 14
+                        }
+
+                        delegate: Item {
+                            id: delegateRoot
+                            required property var modelData
+                            required property int index
+                            width: listView.width
+                            height: modelData.kind === "app" ? 44 : 46
+
+                            Loader {
+                                anchors.fill: parent
+                                sourceComponent: {
+                                    if (delegateRoot.modelData.kind === "app")
+                                        return appComponent;
+                                    if (delegateRoot.modelData.kind === "file")
+                                        return fileComponent;
+                                    return calcComponent;
+                                }
+                            }
+
+                            Component {
+                                id: appComponent
+                                AppEntry {
+                                    appName: delegateRoot.modelData.name
+                                    appIcon: delegateRoot.modelData.icon
+                                    appExec: ""
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width
+
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: fileComponent
+                                FileEntry {
+                                    fileName: delegateRoot.modelData.name
+                                    fileDir: delegateRoot.modelData.dir
+                                    fileIcon: delegateRoot.modelData.icon
+                                    fallbackGlyph: delegateRoot.modelData.glyph
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width
+
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: calcComponent
+                                CalcEntry {
+                                    label: delegateRoot.modelData.name
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
                             }
                         }
+                    }
+
+                    ScrollBar {
+                        id: scrollBar
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        policy: ScrollBar.AsNeeded
+                        size: listView.visibleArea.heightRatio
+                        position: listView.visibleArea.yPosition
+                        onPositionChanged: {
+                            if (pressed)
+                                listView.contentY = position * listView.contentHeight;
+                        }
+                        contentItem: Rectangle {
+                            implicitWidth: 4
+                            radius: 2
+                            color: "#555555"
+                        }
+                        background: Item {}
                     }
                 }
 
-                ScrollBar {
-                    id: scrollBar
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    policy: ScrollBar.AsNeeded
-                    size: listView.visibleArea.heightRatio
-                    position: listView.visibleArea.yPosition
-                    onPositionChanged: {
-                        if (pressed)
-                            listView.contentY = position * listView.contentHeight;
-                    }
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: "#555555"
-                    }
-                    background: Item {}
+                KeybindsPanel {
+                    id: keybindsPanel
+                    width: parent.width
+                    height: parent.height
+                    filterText: searchField.text
+                    visible: root.showKeybinds
                 }
             }
         }
