@@ -21,6 +21,10 @@ Item {
     readonly property bool showMediaPopup: _showPopup || popupHovered
     property real mediaPosition: 0
     property real mediaDuration: 0
+    // MPRIS reports length in microseconds, so a raw 15+ digit value works out
+    // to at least ~3 years. Streams commonly expose a bogus near-uint64
+    // length instead of 0, which is what this catches.
+    readonly property bool mediaIsLivestream: mediaDuration >= 1e8
     property var mediaPlayers: []
     property var mediaPlayerVolumes: []
     property var extraAudioStreams: []

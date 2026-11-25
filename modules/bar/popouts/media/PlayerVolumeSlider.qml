@@ -125,7 +125,8 @@ Item {
             let trackTop = track.y;
             let trackH = track.height;
             let vol = 1 - ((my - trackTop) / trackH);
-            vol = Math.max(0, Math.min(100, Math.round(vol * 100)));
+            // snap to 5% steps
+            vol = Math.max(0, Math.min(100, Math.round(vol * 100 / 5) * 5));
             slider.dragVolume = vol;
             slider.volumeDragged(vol);
         }

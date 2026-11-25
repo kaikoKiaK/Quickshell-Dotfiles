@@ -386,6 +386,7 @@ PanelWindow {
 
                         Rectangle {
                             id: seekBarContainer
+                            visible: !root.audioWidget.mediaIsLivestream
                             width: parent.width
                             height: seekBarHover.hovered ? 18 : 8
                             anchors.verticalCenter: parent.verticalCenter
@@ -411,11 +412,113 @@ PanelWindow {
                             }
                         }
 
+                        // Streams have no seekable position, so replace the
+                        // progress bar with a pulsing live indicator.
+                        Row {
+                            id: liveLabels
+                            visible: root.audioWidget.mediaIsLivestream
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Item {
+                                id: liveDot
+                                width: 28
+                                height: 28
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                property int waveIndex: 0
+
+                                function fireWave() {
+                                    let ring = waveRepeater.itemAt(liveDot.waveIndex);
+                                    if (ring)
+                                        ring.fire();
+                                    liveDot.waveIndex = (liveDot.waveIndex + 1) % waveRepeater.count;
+                                }
+
+                                Timer {
+                                    id: waveTimer
+                                    interval: 700
+                                    repeat: true
+                                    running: root.audioWidget.mediaIsLivestream
+                                    onTriggered: liveDot.fireWave()
+                                    onRunningChanged: {
+                                        if (running) {
+                                            liveDot.waveIndex = 0;
+                                            liveDot.fireWave();
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    id: waveRepeater
+                                    model: 2
+
+                                    delegate: Rectangle {
+                                        id: wave
+                                        width: 10
+                                        height: 10
+                                        radius: width / 2
+                                        anchors.centerIn: parent
+                                        color: "transparent"
+                                        border.color: "#ff5555"
+                                        border.width: 1.5
+                                        opacity: 0
+                                        scale: 1
+
+                                        function fire() {
+                                            waveAnim.restart();
+                                        }
+
+                                        SequentialAnimation {
+                                            id: waveAnim
+                                            ParallelAnimation {
+                                                NumberAnimation {
+                                                    target: wave
+                                                    property: "scale"
+                                                    from: 1
+                                                    to: 2.8
+                                                    duration: 1200
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                                NumberAnimation {
+                                                    target: wave
+                                                    property: "opacity"
+                                                    from: 0.85
+                                                    to: 0
+                                                    duration: 1200
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    radius: width / 2
+                                    anchors.centerIn: parent
+                                    color: "#ff5555"
+                                }
+                            }
+
+                            Text {
+                                text: "LIVE"
+                                color: "#ff5555"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 16
+                                font.weight: Font.Bold
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
                         HoverHandler {
                             id: seekBarHover
+                            enabled: !root.audioWidget.mediaIsLivestream
                         }
 
                         TapHandler {
+                            enabled: !root.audioWidget.mediaIsLivestream
                             cursorShape: Qt.PointingHandCursor
                             onTapped: function (event) {
                                 var pos = event.position.x / parent.width;
@@ -424,28 +527,35 @@ PanelWindow {
                         }
                     }
 
-                    Row {
+                    Item {
                         width: parent.width
+                        height: timeLabels.implicitHeight
 
-                        Text {
-                            id: posLabel
-                            text: root.audioWidget.formatTime(root.audioWidget.mediaPosition)
-                            color: "#666666"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
-                        }
+                        Row {
+                            id: timeLabels
+                            anchors.fill: parent
+                            opacity: root.audioWidget.mediaIsLivestream ? 0 : 1
 
-                        Item {
-                            width: parent.width - posLabel.implicitWidth - durLabel.implicitWidth
-                            height: 1
-                        }
+                            Text {
+                                id: posLabel
+                                text: root.audioWidget.formatTime(root.audioWidget.mediaPosition)
+                                color: "#666666"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                            }
 
-                        Text {
-                            id: durLabel
-                            text: root.audioWidget.formatTime(root.audioWidget.mediaDuration)
-                            color: "#666666"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            Item {
+                                width: parent.width - posLabel.implicitWidth - durLabel.implicitWidth
+                                height: 1
+                            }
+
+                            Text {
+                                id: durLabel
+                                text: root.audioWidget.formatTime(root.audioWidget.mediaDuration)
+                                color: "#666666"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                            }
                         }
                     }
                 }
@@ -482,6 +592,7 @@ PanelWindow {
                             }
                             accentTop: modelData.indexOf("brave") === 0 ? "#ff5301" : modelData.indexOf("spotify") === 0 ? "#34bb63" : "#8caaee"
                             accentBottom: modelData.indexOf("brave") === 0 ? "#ff2301" : modelData.indexOf("spotify") === 0 ? "#32834e" : "#8caaee"
+                            property int lastSoundVolume: -1
 
                             onVolumeDragged: function (vol) {
                                 setPlayerVolProc.targetPlayer = modelData;
@@ -495,9 +606,12 @@ PanelWindow {
                                 vols[index] = vol;
                                 root.audioWidget.mediaPlayerVolumes = vols;
 
-                                // Feedback sound (skipped if the previous one is still playing)
-                                if (!volumeSound.running)
-                                    volumeSound.running = true;
+                                // Beep once per 5% step, not on every mouse move
+                                if (vol !== lastSoundVolume) {
+                                    lastSoundVolume = vol;
+                                    if (!volumeSound.running)
+                                        volumeSound.running = true;
+                                }
                             }
                         }
                     }
@@ -518,6 +632,7 @@ PanelWindow {
                             }
                             accentTop: "#cba6f7"
                             accentBottom: "#a78bfa"
+                            property int lastSoundVolume: -1
 
                             onVolumeDragged: function (vol) {
                                 setSinkInputVolProc.targetIndex = modelData.index;
@@ -529,8 +644,12 @@ PanelWindow {
                                 vols[index] = vol;
                                 root.audioWidget.extraAudioVolumes = vols;
 
-                                if (!volumeSound.running)
-                                    volumeSound.running = true;
+                                // Beep once per 5% step, not on every mouse move
+                                if (vol !== lastSoundVolume) {
+                                    lastSoundVolume = vol;
+                                    if (!volumeSound.running)
+                                        volumeSound.running = true;
+                                }
                             }
                         }
                     }
