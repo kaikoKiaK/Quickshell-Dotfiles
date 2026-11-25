@@ -9,6 +9,7 @@ import "modules/bar/"
 import "modules/bar/popouts/calendar"
 import "modules/bar/popouts/media"
 import "modules/bar/popouts/monitors"
+import "modules/bar/popouts/systemmonitor"
 import "modules/launcher/"
 import "modules/wallpaperChanger"
 import "modules/lockscreen"
@@ -95,6 +96,12 @@ ShellRoot {
                 targetScreen: screenRoot.modelData
                 barHeight: bar.barHeight
                 monitorsWidget: bar.monitorsWidget
+            }
+
+            SystemMonitorPopout {
+                targetScreen: screenRoot.modelData
+                barHeight: bar.barHeight
+                cpuMemoryWidget: bar.cpuMemoryWidget
             }
 
             Launcher {

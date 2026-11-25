@@ -7,6 +7,16 @@ Item {
     implicitWidth: label.implicitWidth + 26
     implicitHeight: parent.height
 
+    property bool popupHovered: false
+    property bool _showPopup: false
+    readonly property bool showSystemMonitor: _showPopup || popupHovered
+
+    Timer {
+        id: hidetimer
+        interval: 300
+        onTriggered: root._showPopup = false
+    }
+
     // CPU
     property real cpuPercent: 0
     property real cpuTemp: 0
@@ -79,11 +89,6 @@ Item {
                 root.cpuTemp = parseFloat(line) / 1000;
             }
         }
-    }
-
-    Process {
-        id: btopLauncher
-        command: ["kitty", "-T", "btop", "-o", "window_margin_width=0", "-o", "window_padding_width=0", "btop"]
     }
 
     Rectangle {
@@ -199,12 +204,22 @@ Item {
         }
 
         TapHandler {
-            onTapped: btopLauncher.running = true
+            onTapped: {
+                root._showPopup = !root._showPopup;
+                hidetimer.stop();
+            }
         }
 
         HoverHandler {
             id: hoverHandler
             cursorShape: Qt.PointingHandCursor
+            onHoveredChanged: {
+                if (hovered) {
+                    hidetimer.stop();
+                } else if (root._showPopup) {
+                    hidetimer.restart();
+                }
+            }
         }
     }
 }

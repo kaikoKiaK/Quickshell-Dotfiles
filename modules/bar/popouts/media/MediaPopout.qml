@@ -437,7 +437,7 @@ PanelWindow {
 
                                 Timer {
                                     id: waveTimer
-                                    interval: 700
+                                    interval: 1500
                                     repeat: true
                                     running: root.audioWidget.mediaIsLivestream
                                     onTriggered: liveDot.fireWave()

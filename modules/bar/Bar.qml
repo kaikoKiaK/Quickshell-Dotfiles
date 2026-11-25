@@ -32,6 +32,7 @@ PanelWindow {
     property alias clockWidget: clockWidget
     property alias monitorsWidget: monitorsWidget
     property alias systemTrayWidget: systemTrayWidget
+    property alias cpuMemoryWidget: cpuMemoryWidget
 
     Item {
         id: strip
