@@ -9,7 +9,6 @@ Item {
     readonly property real baseHeight: parent.height - 10
     readonly property real cardWidth: 360
 
-    property bool popupHovered: false
     property bool _showPopup: false
 
     readonly property Notification notif: NotificationService.current
@@ -17,11 +16,26 @@ Item {
 
     // keep showing the last notification while we fade/shrink back
     property Notification lastNotif: null
-    onNotifChanged: if (notif)
-        lastNotif = notif
+    onNotifChanged: {
+        if (notif) {
+            lastNotif = notif;
+            // don't let the calendar pop back open once the notification closes
+            _showPopup = false;
+        }
+    }
     readonly property Notification shown: notif ? notif : lastNotif
 
-    readonly property bool showCalendar: !morphed && (_showPopup || popupHovered)
+    readonly property bool showCalendar: !morphed && _showPopup
+
+    function toggleCalendar() {
+        if (root.morphed)
+            return;
+        root._showPopup = !root._showPopup;
+    }
+
+    function closeCalendar() {
+        root._showPopup = false;
+    }
 
     implicitWidth: morphed ? cardWidth : label.implicitWidth + 26
     implicitHeight: morphed ? details.implicitHeight + 30 : baseHeight
@@ -111,14 +125,17 @@ Item {
             }
         }
 
-        // click anywhere on the card to dismiss (buttons sit above this)
+        // click the clock face to open/close the calendar popout,
+        // or dismiss the notification card while morphed
         MouseArea {
             anchors.fill: parent
-            enabled: root.morphed
+            cursorShape: root.morphed ? Qt.ArrowCursor : Qt.PointingHandCursor
             onClicked: {
-                if (NotificationService.current)
-                    NotificationService.current.dismiss();
-                NotificationService.current = null;
+                if (root.morphed) {
+                    NotificationService.dismissCurrent();
+                } else {
+                    root.toggleCalendar();
+                }
             }
         }
 
@@ -173,25 +190,24 @@ Item {
             }
         }
 
-        HoverHandler {
-            id: hoverHandler
-            onHoveredChanged: {
-                root.updateHold();
-                if (root.morphed)
-                    return;
-                if (hovered) {
-                    hidetimer.stop();
-                    root._showPopup = true;
-                } else {
-                    hidetimer.restart();
-                }
+        // how many notifications are waiting behind the current one
+        Text {
+            visible: root.morphed && NotificationService.queuedCount > 0
+            anchors {
+                top: parent.top
+                right: parent.right
+                topMargin: 4
+                rightMargin: 10
             }
+            text: "+" + NotificationService.queuedCount
+            color: "#666666"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
         }
 
-        Timer {
-            id: hidetimer
-            interval: 300
-            onTriggered: root._showPopup = false
+        HoverHandler {
+            id: hoverHandler
+            onHoveredChanged: root.updateHold()
         }
     }
 }

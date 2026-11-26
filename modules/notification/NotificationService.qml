@@ -9,26 +9,105 @@ Singleton {
 
     property bool dnd: false
     property Notification current: null
+    property var queue: []
     property int holds: 0   // > 0 while a clock card is hovered
+    property int maxQueue: 5
+    property int defaultTimeout: 5000
+
     readonly property alias popups: server.trackedNotifications
+    readonly property int queuedCount: queue.length
+
+    // How long the current notification should stay before auto-dismissing.
+    // -1 means "keep it until it is closed" (critical / client asked for that).
+    function timeoutFor(n) {
+        if (!n)
+            return -1;
+        if (n.urgency === NotificationUrgency.Critical)
+            return -1;
+        if (n.resident)
+            return -1;
+        if (n.expireTimeout === 0)
+            return -1;   // client explicitly asked for "never expire"
+        if (n.expireTimeout > 0)
+            return n.expireTimeout;
+        return root.defaultTimeout;   // -1 / unspecified: use our default
+    }
 
     function arm() {
         const n = root.current;
-        if (n && root.holds === 0 && n.urgency !== NotificationUrgency.Critical)
+        revertTimer.stop();
+        if (!n) {
+            advance();
+            return;
+        }
+        const timeout = root.timeoutFor(n);
+        if (timeout > 0 && root.holds === 0) {
+            revertTimer.interval = timeout;
             revertTimer.restart();
-        else
-            revertTimer.stop();
+        }
     }
+
+    // pull the next queued notification into view
+    function advance() {
+        if (root.current !== null || root.queue.length === 0)
+            return;
+        const q = root.queue.slice();
+        root.current = q.shift();
+        root.queue = q;
+    }
+
+    function enqueue(n) {
+        if (root.dnd) {
+            n.expire();
+            return;
+        }
+        if (root.current === null && root.queue.length === 0) {
+            root.current = n;
+            return;
+        }
+        const q = root.queue.slice();
+        if (q.length >= root.maxQueue) {
+            const dropped = q.shift();
+            if (dropped)
+                dropped.expire();
+        }
+        q.push(n);
+        root.queue = q;
+    }
+
+    function dismissCurrent() {
+        const n = root.current;
+        if (!n)
+            return;
+        root.current = null;   // moves on to the queue before the close signal
+        n.dismiss();
+    }
+
     onCurrentChanged: arm()
     onHoldsChanged: arm()
+    onDndChanged: {
+        if (!root.dnd)
+            return;
+        // don't leave notifications tracked forever while DND is on
+        const q = root.queue;
+        root.queue = [];
+        for (let i = 0; i < q.length; ++i)
+            q[i].expire();
+        if (root.current) {
+            const n = root.current;
+            root.current = null;
+            n.expire();
+        }
+    }
 
     Timer {
         id: revertTimer
-        interval: 5000
         onTriggered: {
-            if (root.current)
-                root.current.expire();   // drops it from trackedNotifications
+            const n = root.current;
+            if (!n)
+                return;
             root.current = null;
+            n.expire();   // drops it from trackedNotifications
         }
     }
 
@@ -59,12 +138,13 @@ Singleton {
 
         onNotification: n => {
             n.tracked = true;
-            if (root.dnd)
+            if (root.dnd) {
+                n.expire();
                 return;
-            root.playSound();
-            if (root.current && root.current !== n)
-                root.current.expire();
-            root.current = n;
+            }
+            if (!(n.hints && n.hints["suppress-sound"]))
+                root.playSound();
+            root.enqueue(n);
         }
     }
 }

@@ -1,0 +1,3 @@
+module systemmonitor
+singleton SystemMonitorLogic 1.0 SystemMonitorLogic.qml
+SystemMonitorPopout 1.0 SystemMonitorPopout.qml

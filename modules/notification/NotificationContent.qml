@@ -37,6 +37,19 @@ ColumnLayout {
             asynchronous: true
         }
 
+        // fallback when the app doesn't provide a usable icon
+        Text {
+            visible: root.iconSource === ""
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: "󰂚"
+            color: "#666666"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 24
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -88,16 +101,24 @@ ColumnLayout {
                 id: btn
                 required property NotificationAction modelData
 
-                implicitWidth: label.implicitWidth + 20
+                implicitWidth: Math.min(label.implicitWidth + 20, 160)
                 implicitHeight: 26
                 radius: 6
-                color: btnMouse.containsMouse ? "#2a2a2a" : "#1a1a1a"
+                color: btnMouse.pressed ? "#333333" : (btnMouse.containsMouse ? "#2a2a2a" : "#1a1a1a")
                 border.width: 1
                 border.color: "#333333"
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 100
+                    }
+                }
 
                 Text {
                     id: label
                     anchors.centerIn: parent
+                    width: Math.min(implicitWidth, btn.width - 20)
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
                     text: btn.modelData.text
                     color: "#eeeeee"
                     font.family: "JetBrainsMono Nerd Font"
@@ -107,6 +128,7 @@ ColumnLayout {
                     id: btnMouse
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: btn.modelData.invoke()
                 }
             }

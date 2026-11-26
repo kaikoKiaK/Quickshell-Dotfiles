@@ -67,11 +67,7 @@ PanelWindow {
     property bool popoutHovered: false
     property bool dialogOpen: root.pendingKillPid >= 0
 
-    function syncPopupHover() {
-        root.cpuMemoryWidget.popupHovered = root.popoutHovered || root.dialogOpen;
-    }
-
-    onDialogOpenChanged: root.syncPopupHover()
+    onDialogOpenChanged: SystemMonitorLogic.syncPopupHover(root)
 
     // ── Metrics ──────────────────────────────────────────────────────
     property real cpuPercent: 0
@@ -112,244 +108,35 @@ PanelWindow {
     property string pendingKillName: ""
 
     // ── Helpers ──────────────────────────────────────────────────────
-    function clampPercent(value) {
-        return Math.max(0, Math.min(100, value));
-    }
+    // Pure formatting/grouping helpers and process logic live in
+    // SystemMonitorLogic.qml; the state they operate on stays here.
 
-    function cpuColor(value) {
-        if (value >= 80)
-            return root.accentRed;
-        if (value >= 50)
-            return root.accentOrange;
-        return root.accentGreen;
-    }
-
-    function formatTemp(value) {
-        return value > 0 ? Math.round(value) + "°C" : "--";
-    }
-
-    function formatMemory(mb) {
-        if (mb >= 1024)
-            return (mb / 1024).toFixed(2) + " GB";
-        return Math.round(mb) + " MB";
-    }
-
-    function prettyName(name) {
-        if (!name || name.length === 0)
-            return "Unknown";
-        return name.charAt(0).toUpperCase() + name.slice(1);
-    }
-
-    function groupIcon(name) {
-        const n = String(name).toLowerCase();
-        if (n.indexOf("brave") >= 0 || n.indexOf("chrom") >= 0)
-            return "󰊯";
-        if (n.indexOf("firefox") >= 0)
-            return "󰈹";
-        if (n.indexOf("cursor") >= 0 || n.indexOf("code") >= 0)
-            return "󰨞";
-        if (n.indexOf("spotify") >= 0)
-            return "󰓇";
-        if (n.indexOf("discord") >= 0)
-            return "󰙯";
-        if (n.indexOf("figma") >= 0)
-            return "󰽉";
-        if (n.indexOf("docker") >= 0)
-            return "󰡨";
-        if (n.indexOf("kitty") >= 0 || n.indexOf("alacritty") >= 0 || n.indexOf("konsole") >= 0)
-            return "󰆍";
-        if (n.indexOf("nvim") >= 0)
-            return "";
-        if (n.indexOf("quickshell") >= 0)
-            return "󰒓";
-        return "󰒓";
-    }
-
-    function groupColor(name) {
-        const palette = [root.accentGreen, root.accentBlue, "#cba6f7", root.accentOrange, "#f38ba8", "#a6da95"];
-        let hash = 0;
-        const text = String(name);
-        for (let i = 0; i < text.length; i++)
-            hash = (hash * 31 + text.charCodeAt(i)) & 0x7fffffff;
-        return palette[hash % palette.length];
-    }
-
-    function filteredGroups() {
-        const query = root.filterText.trim().toLowerCase();
-        const base = query.length > 0 ? root.allGroups : root.processGroups;
-        if (query.length === 0)
-            return base;
-        return base.filter(group => group.displayName.toLowerCase().indexOf(query) >= 0);
-    }
-
-    readonly property int displayedGroupCount: root.filteredGroups().length
-
-    function toggleGroup(name) {
-        const next = Object.assign({}, root.expandedGroups);
-        next[name] = !next[name];
-        root.expandedGroups = next;
-    }
-
-    function groupSorter(a, b) {
-        const aPinned = root.pinnedGroups[a.name] === true;
-        const bPinned = root.pinnedGroups[b.name] === true;
-        if (aPinned !== bPinned)
-            return aPinned ? -1 : 1;
-        if (aPinned) {
-            const aIndex = root.pinnedOrder.indexOf(a.name);
-            const bIndex = root.pinnedOrder.indexOf(b.name);
-            if (aIndex !== bIndex)
-                return aIndex - bIndex;
-        }
-        return b.cpu - a.cpu || b.mem - a.mem;
-    }
-
-    function applyGroupOrder() {
-        const sorted = root.allGroups.slice().sort(root.groupSorter);
-        root.allGroups = sorted;
-
-        // Keep the default view focused on programs that actually use
-        // something (about 20 MB RSS or any measurable CPU), but never hide
-        // a pinned row. The program filter still searches the full list.
-        let visible = sorted.filter(group => group.cpu >= 0.1 || group.mem >= 20 || root.pinnedGroups[group.name] === true);
-        if (visible.length === 0)
-            visible = sorted.slice(0, 12);
-        root.processGroups = visible;
-    }
-
-    function togglePin(name) {
-        const nextPinned = Object.assign({}, root.pinnedGroups);
-        let nextOrder = root.pinnedOrder.slice();
-
-        if (nextPinned[name] === true) {
-            delete nextPinned[name];
-            nextOrder = nextOrder.filter(item => item !== name);
-        } else {
-            nextPinned[name] = true;
-            nextOrder.push(name);
-        }
-
-        root.pinnedGroups = nextPinned;
-        root.pinnedOrder = nextOrder;
-        root.applyGroupOrder();
-    }
-
-    function askKill(process) {
-        root.pendingKillPid = process.pid;
-        root.pendingKillName = root.prettyName(process.name);
-    }
-
-    function cancelKill() {
-        root.pendingKillPid = -1;
-        root.pendingKillName = "";
-    }
-
-    function confirmKill() {
-        if (root.pendingKillPid < 0)
-            return;
-        killProcess.targetPid = root.pendingKillPid;
-        root.pendingKillPid = -1;
-        root.pendingKillName = "";
-        killProcess.running = false;
-        Qt.callLater(() => killProcess.running = true);
-    }
-
-    function rebuildGroups(processes) {
-        const grouped = {};
-
-        for (let i = 0; i < processes.length; i++) {
-            const process = processes[i];
-            const key = String(process.name || "unknown").toLowerCase();
-            let group = grouped[key];
-            if (!group) {
-                group = {
-                    name: key,
-                    displayName: root.prettyName(process.name || "unknown"),
-                    icon: root.groupIcon(process.name),
-                    color: root.groupColor(key),
-                    cpu: 0,
-                    mem: 0,
-                    count: 0,
-                    processes: []
-                };
-                grouped[key] = group;
-            }
-            group.processes.push(process);
-            group.cpu += process.cpu;
-            group.mem += process.memMb;
-            group.count += 1;
-        }
-
-        const groups = Object.keys(grouped).map(key => grouped[key]);
-        groups.sort(root.groupSorter);
-        for (let i = 0; i < groups.length; i++)
-            groups[i].processes.sort((a, b) => b.cpu - a.cpu || b.memMb - a.memMb);
-
-        root.allGroups = groups;
-        root.applyGroupOrder();
-    }
-
-    function ingestCpuLine(text) {
-        const parts = text.trim().split(/\s+/);
-        if (parts.length < 5 || parts[0] !== "cpu")
-            return;
-
-        let total = 0;
-        for (let i = 1; i <= 8 && i < parts.length; i++)
-            total += parseFloat(parts[i]) || 0;
-
-        const idle = (parseFloat(parts[4]) || 0) + (parseFloat(parts[5]) || 0);
-
-        if (root._cpuBaseline && total > root._prevCpuTotal) {
-            const diffTotal = total - root._prevCpuTotal;
-            const diffIdle = idle - root._prevCpuIdle;
-            root.cpuPercent = root.clampPercent(((diffTotal - diffIdle) / diffTotal) * 100);
-        }
-
-        root._prevCpuTotal = total;
-        root._prevCpuIdle = idle;
-        root._cpuBaseline = true;
-    }
-
-    function resetCpuBaseline() {
-        root._cpuBaseline = false;
-    }
-
-    function refresh() {
-        if (statsReader.running)
-            return;
-        statsReader.running = true;
-    }
-
-    function forceRefresh() {
-        statsReader.running = false;
-        Qt.callLater(() => statsReader.running = true);
-    }
+    readonly property int displayedGroupCount: SystemMonitorLogic.filteredGroups(root).length
 
     onOpenChanged: {
         if (root.open) {
-            root.resetCpuBaseline();
+            SystemMonitorLogic.resetCpuBaseline(root);
             // Seed the card with the bar's already-measured CPU value so the
             // first collector sample doesn't briefly show 0%.
             if (root.cpuMemoryWidget.cpuPercent > 0)
                 root.cpuPercent = root.cpuMemoryWidget.cpuPercent;
-            root.refresh();
+            SystemMonitorLogic.refresh(statsReader);
         } else {
             root.filterText = "";
-            root.cancelKill();
+            SystemMonitorLogic.cancelKill(root);
         }
     }
 
     Component.onCompleted: {
         if (root.open)
-            root.refresh();
+            SystemMonitorLogic.refresh(statsReader);
     }
 
     Timer {
         interval: 2000
         repeat: true
         running: root.open
-        onTriggered: root.refresh()
+        onTriggered: SystemMonitorLogic.refresh(statsReader)
     }
 
     Process {
@@ -385,7 +172,7 @@ PanelWindow {
                     root.cpuCount = Math.max(1, parseInt(parts[1], 10) || 1);
                     break;
                 case "CPU":
-                    root.ingestCpuLine(parts[1]);
+                    SystemMonitorLogic.ingestCpuLine(root, parts[1]);
                     break;
                 case "PROC":
                     statsReader._processes.push({
@@ -410,7 +197,7 @@ PanelWindow {
 
         onExited: function (exitCode) {
             root.processCount = statsReader._processes.length;
-            root.rebuildGroups(statsReader._processes);
+            SystemMonitorLogic.rebuildGroups(root, statsReader._processes);
         }
     }
 
@@ -426,7 +213,7 @@ PanelWindow {
     Timer {
         id: killRefreshTimer
         interval: 300
-        onTriggered: root.forceRefresh()
+        onTriggered: SystemMonitorLogic.forceRefresh(statsReader)
     }
 
     // ── Inline building blocks ───────────────────────────────────────
@@ -578,7 +365,7 @@ PanelWindow {
         HoverHandler {
             onHoveredChanged: {
                 root.popoutHovered = hovered;
-                root.syncPopupHover();
+                SystemMonitorLogic.syncPopupHover(root);
             }
         }
 
@@ -597,10 +384,10 @@ PanelWindow {
                     width: (statsRow.width - 16) / 3
                     height: statsRow.height
                     title: "CPU"
-                    titleMeta: root.formatTemp(root.cpuTempC)
+                    titleMeta: SystemMonitorLogic.formatTemp(root.cpuTempC)
                     value: root.cpuPercent.toFixed(1) + "%"
                     percent: root.cpuPercent
-                    accent: root.cpuColor(root.cpuPercent)
+                    accent: SystemMonitorLogic.cpuColor(root, root.cpuPercent)
                     segmented: true
                 }
 
@@ -840,7 +627,7 @@ PanelWindow {
                             spacing: 2
 
                             Repeater {
-                                model: root.filteredGroups()
+                                model: SystemMonitorLogic.filteredGroups(root)
 
                                 delegate: Column {
                                     id: groupDelegate
@@ -868,7 +655,7 @@ PanelWindow {
                                         TapHandler {
                                             enabled: !pinHover.hovered
                                             cursorShape: Qt.PointingHandCursor
-                                            onTapped: root.toggleGroup(groupDelegate.modelData.name)
+                                            onTapped: SystemMonitorLogic.toggleGroup(root, groupDelegate.modelData.name)
                                         }
 
                                         Row {
@@ -950,7 +737,7 @@ PanelWindow {
                                                         width: parent.width
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: groupDelegate.modelData.cpu.toFixed(1) + "%"
-                                                        color: root.cpuColor(groupDelegate.modelData.cpu)
+                                                        color: SystemMonitorLogic.cpuColor(root, groupDelegate.modelData.cpu)
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 13
                                                         font.weight: Font.Bold
@@ -961,7 +748,7 @@ PanelWindow {
                                                         height: 4
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         value: Math.min(100, groupDelegate.modelData.cpu)
-                                                        fillColor: root.cpuColor(groupDelegate.modelData.cpu)
+                                                        fillColor: SystemMonitorLogic.cpuColor(root, groupDelegate.modelData.cpu)
                                                     }
                                                 }
                                             }
@@ -979,7 +766,7 @@ PanelWindow {
                                                     Text {
                                                         width: parent.width
                                                         horizontalAlignment: Text.AlignHCenter
-                                                        text: root.formatMemory(groupDelegate.modelData.mem)
+                                                        text: SystemMonitorLogic.formatMemory(groupDelegate.modelData.mem)
                                                         color: root.textMain
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 13
@@ -1024,7 +811,7 @@ PanelWindow {
 
                                                     TapHandler {
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onTapped: root.togglePin(groupDelegate.modelData.name)
+                                                        onTapped: SystemMonitorLogic.togglePin(root, groupDelegate.modelData.name)
                                                     }
                                                 }
                                             }
@@ -1071,7 +858,7 @@ PanelWindow {
 
                                                     Text {
                                                         width: parent.width
-                                                        text: root.prettyName(processRow.modelData.name)
+                                                        text: SystemMonitorLogic.prettyName(processRow.modelData.name)
                                                         color: "#dddddd"
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
@@ -1101,7 +888,7 @@ PanelWindow {
                                                             width: parent.width
                                                             horizontalAlignment: Text.AlignHCenter
                                                             text: processRow.modelData.cpu.toFixed(1) + "%"
-                                                            color: root.cpuColor(processRow.modelData.cpu)
+                                                            color: SystemMonitorLogic.cpuColor(root, processRow.modelData.cpu)
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 11
                                                             font.weight: Font.Bold
@@ -1112,7 +899,7 @@ PanelWindow {
                                                             height: 3
                                                             anchors.horizontalCenter: parent.horizontalCenter
                                                             value: Math.min(100, processRow.modelData.cpu)
-                                                            fillColor: root.cpuColor(processRow.modelData.cpu)
+                                                            fillColor: SystemMonitorLogic.cpuColor(root, processRow.modelData.cpu)
                                                         }
                                                     }
                                                 }
@@ -1126,7 +913,7 @@ PanelWindow {
                                                         width: parent.width
                                                         horizontalAlignment: Text.AlignHCenter
                                                         anchors.verticalCenter: parent.verticalCenter
-                                                        text: root.formatMemory(processRow.modelData.memMb)
+                                                        text: SystemMonitorLogic.formatMemory(processRow.modelData.memMb)
                                                         color: "#cccccc"
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 11
@@ -1161,7 +948,7 @@ PanelWindow {
 
                                                         TapHandler {
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onTapped: root.askKill(processRow.modelData)
+                                                            onTapped: SystemMonitorLogic.askKill(root, processRow.modelData)
                                                         }
                                                     }
                                                 }
@@ -1301,7 +1088,7 @@ PanelWindow {
 
                             TapHandler {
                                 cursorShape: Qt.PointingHandCursor
-                                onTapped: root.cancelKill()
+                                onTapped: SystemMonitorLogic.cancelKill(root)
                             }
                         }
 
@@ -1329,7 +1116,7 @@ PanelWindow {
 
                             TapHandler {
                                 cursorShape: Qt.PointingHandCursor
-                                onTapped: root.confirmKill()
+                                onTapped: SystemMonitorLogic.confirmKill(root, killProcess)
                             }
                         }
                     }

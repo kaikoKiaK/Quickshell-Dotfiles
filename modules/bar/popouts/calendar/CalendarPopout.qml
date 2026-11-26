@@ -136,6 +136,12 @@ PanelWindow {
     Item {
         anchors.fill: parent
 
+        // click outside the calendar card to close the popout
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.clockWidget.closeCalendar()
+        }
+
         Rectangle {
             id: calendarPopout
             width: 390
@@ -157,8 +163,26 @@ PanelWindow {
                 }
             }
 
+            // consume clicks on the card so they don't close the popout
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            // close as soon as the cursor leaves the card
             HoverHandler {
-                onHoveredChanged: root.clockWidget.popupHovered = hovered
+                id: cardHover
+                onHoveredChanged: {
+                    if (hovered)
+                        cardCloseTimer.stop();
+                    else
+                        cardCloseTimer.restart();
+                }
+            }
+
+            Timer {
+                id: cardCloseTimer
+                interval: 150
+                onTriggered: root.clockWidget.closeCalendar()
             }
 
             scale: root.visible ? 1 : 0
