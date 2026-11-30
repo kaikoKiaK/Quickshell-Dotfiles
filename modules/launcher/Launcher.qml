@@ -317,8 +317,7 @@ PanelWindow {
                     ListView {
                         id: listView
                         anchors.left: parent.left
-                        anchors.right: scrollBar.left
-                        anchors.rightMargin: 4
+                        anchors.right: parent.right
                         height: Math.min(5 * 44 + 4 * 2 + 8 + 4, contentHeight + topMargin + bottomMargin)
                         clip: true
                         model: root.combinedResults
@@ -326,6 +325,16 @@ PanelWindow {
                         topMargin: 8
                         bottomMargin: 4
                         boundsBehavior: Flickable.StopAtBounds
+
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                            contentItem: Rectangle {
+                                implicitWidth: 4
+                                radius: 2
+                                color: "#555555"
+                            }
+                            background: Item {}
+                        }
 
                         add: Transition {
                             NumberAnimation {
@@ -379,7 +388,7 @@ PanelWindow {
                             id: delegateRoot
                             required property var modelData
                             required property int index
-                            width: listView.width
+                            width: listView.width - 12
                             height: modelData.kind === "app" ? 44 : 46
 
                             Loader {
@@ -401,7 +410,7 @@ PanelWindow {
                                     appExec: ""
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
-                                    width: listView.width
+                                    width: listView.width - 12
 
                                     onActivated: root.launchSelected()
                                     onHoverChanged: idx => root.selectedIndex = idx
@@ -417,7 +426,7 @@ PanelWindow {
                                     fallbackGlyph: delegateRoot.modelData.glyph
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
-                                    width: listView.width
+                                    width: listView.width - 12
 
                                     onActivated: root.launchSelected()
                                     onHoverChanged: idx => root.selectedIndex = idx
@@ -430,32 +439,12 @@ PanelWindow {
                                     label: delegateRoot.modelData.name
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
-                                    width: listView.width
+                                    width: listView.width - 12
                                     onActivated: root.launchSelected()
                                     onHoverChanged: idx => root.selectedIndex = idx
                                 }
                             }
                         }
-                    }
-
-                    ScrollBar {
-                        id: scrollBar
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        policy: ScrollBar.AsNeeded
-                        size: listView.visibleArea.heightRatio
-                        position: listView.visibleArea.yPosition
-                        onPositionChanged: {
-                            if (pressed)
-                                listView.contentY = position * listView.contentHeight;
-                        }
-                        contentItem: Rectangle {
-                            implicitWidth: 4
-                            radius: 2
-                            color: "#555555"
-                        }
-                        background: Item {}
                     }
                 }
 

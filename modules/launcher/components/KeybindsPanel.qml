@@ -183,17 +183,26 @@ Item {
             ListView {
                 id: listView
                 anchors.fill: parent
-                anchors.rightMargin: 10
                 clip: true
                 model: panel.items
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
 
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AsNeeded
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: "#555555"
+                    }
+                    background: Item {}
+                }
+
                 delegate: Item {
                     id: delegateRoot
                     required property var modelData
                     required property int index
-                    width: listView.width
+                    width: listView.width - 12
                     height: modelData.kind === "header" ? 28 : 36
 
                     Loader {
@@ -204,7 +213,7 @@ Item {
                     Component {
                         id: headerComponent
                         Item {
-                            width: listView.width
+                            width: parent.width
                             height: 28
 
                             Text {
@@ -226,7 +235,7 @@ Item {
                         id: bindComponent
                         Rectangle {
                             id: bindRow
-                            width: listView.width
+                            width: parent.width
                             height: 36
                             radius: 6
                             color: bindHover.hovered ? "#161616" : "transparent"
@@ -296,26 +305,6 @@ Item {
                         }
                     }
                 }
-            }
-
-            ScrollBar {
-                id: scrollBar
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                policy: ScrollBar.AsNeeded
-                size: listView.visibleArea.heightRatio
-                position: listView.visibleArea.yPosition
-                onPositionChanged: {
-                    if (pressed)
-                        listView.contentY = position * listView.contentHeight;
-                }
-                contentItem: Rectangle {
-                    implicitWidth: 4
-                    radius: 2
-                    color: "#555555"
-                }
-                background: Item {}
             }
 
             Text {
