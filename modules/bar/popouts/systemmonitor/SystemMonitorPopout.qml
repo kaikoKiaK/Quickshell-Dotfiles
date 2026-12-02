@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import "../animations"
 
@@ -20,6 +21,7 @@ PanelWindow {
     readonly property color textMain: "#eeeeee"
     readonly property color textDim: "#777777"
     readonly property color textFaint: "#555555"
+    readonly property color textColumnHeader: "#b0b0b0"
     readonly property color accentGreen: "#55ff99"
     readonly property color accentBlue: "#84bfed"
     readonly property color accentOrange: "#ffaa55"
@@ -44,6 +46,10 @@ PanelWindow {
     implicitHeight: root.barHeight + root.cardHeight
     color: "transparent"
     exclusiveZone: 0
+
+    // The filter field needs keyboard access; on-demand lets a click focus it
+    // without stealing focus just from hovering the popout open.
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Keep the surface mapped while closed (same trick as MonitorsPopout)
     // so the first open does not pay for shader/text warm-up.
@@ -388,7 +394,6 @@ PanelWindow {
                     value: root.cpuPercent.toFixed(1) + "%"
                     percent: root.cpuPercent
                     accent: SystemMonitorLogic.cpuColor(root, root.cpuPercent)
-                    segmented: true
                 }
 
                 StatCard {
@@ -443,7 +448,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "PROCESSES"
-                            color: root.textDim
+                            color: root.textColumnHeader
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.weight: Font.Bold
@@ -561,7 +566,7 @@ PanelWindow {
                         anchors.leftMargin: root.rowPad
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Program"
-                        color: root.textFaint
+                        color: root.textColumnHeader
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
                     }
@@ -573,7 +578,7 @@ PanelWindow {
                         width: root.memColumnWidth
                         horizontalAlignment: Text.AlignHCenter
                         text: "Memory"
-                        color: root.textFaint
+                        color: root.textColumnHeader
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
                     }
@@ -585,7 +590,7 @@ PanelWindow {
                         width: root.cpuColumnWidth
                         horizontalAlignment: Text.AlignHCenter
                         text: "CPU %"
-                        color: root.textFaint
+                        color: root.textColumnHeader
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
                     }
