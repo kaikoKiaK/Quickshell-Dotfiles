@@ -42,6 +42,19 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "aiChat"
+        function toggle() {
+            const focused = Hyprland.focusedMonitor?.name;
+            for (const instance of screenVariants.instances) {
+                if (instance.modelData.name === focused) {
+                    instance.aiChatWidget.popoutOpen = !instance.aiChatWidget.popoutOpen;
+                    return;
+                }
+            }
+        }
+    }
+
     LockContext {
         id: lockContext
         onUnlocked: LockState.unlock()
@@ -64,11 +77,13 @@ ShellRoot {
     // }
 
     Variants {
+        id: screenVariants
         model: Quickshell.screens
 
         delegate: Item {
             id: screenRoot
             required property ShellScreen modelData
+            property alias aiChatWidget: bar.aiChatWidget
 
             WallpaperChanger {
                 targetScreen: screenRoot.modelData

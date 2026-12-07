@@ -33,6 +33,7 @@ PanelWindow {
     property alias monitorsWidget: monitorsWidget
     property alias systemTrayWidget: systemTrayWidget
     property alias cpuMemoryWidget: cpuMemoryWidget
+    property alias aiChatWidget: aiChatToggle
 
     Item {
         id: strip
