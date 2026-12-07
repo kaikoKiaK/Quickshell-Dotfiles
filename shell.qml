@@ -67,6 +67,24 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "emoji"
+        function open() {
+            search("")
+        }
+        function search(query: string) {
+            shellRoot.launcherOpen = true;
+            const focused = Hyprland.focusedMonitor?.name;
+            for (const instance of screenVariants.instances) {
+                if (instance.modelData.name === focused) {
+                    // Wait for the launcher's visibility handler to reset first.
+                    Qt.callLater(() => instance.launcher.openEmoji(query));
+                    return;
+                }
+            }
+        }
+    }
+
     LockContext {
         id: lockContext
         onUnlocked: LockState.unlock()
@@ -92,6 +110,7 @@ ShellRoot {
             required property ShellScreen modelData
             property alias aiChatWidget: bar.aiChatWidget
             property alias clockWidget: bar.clockWidget
+            property alias launcher: launcher
 
             WallpaperChanger {
                 targetScreen: screenRoot.modelData

@@ -88,6 +88,35 @@ function combinedResults(apps, files, query) {
   return results
 }
 
+// Emoji data is vendored in emoji.json, derived from the Unicode emoji list
+// shipped with noctalia (MIT).
+function emojiResults(emojis, query) {
+  if (!emojis || emojis.length === 0)
+    return []
+  var q = query.toLowerCase()
+  var filtered = q === "" ? emojis : emojis.filter(function (e) {
+    if (e.name && e.name.toLowerCase().indexOf(q) >= 0)
+      return true
+    if (e.category && e.category.toLowerCase().indexOf(q) >= 0)
+      return true
+    if (e.keywords) {
+      for (var i = 0; i < e.keywords.length; i++) {
+        if (e.keywords[i].toLowerCase().indexOf(q) >= 0)
+          return true
+      }
+    }
+    return false
+  })
+  return filtered.map(function (e) {
+    return {
+      kind: "emoji",
+      emoji: e.emoji,
+      name: e.name,
+      category: e.category
+    }
+  })
+}
+
 function runFileSearch(query, fileSearchProcess) {
   if (query.length < 2) {
     return
@@ -138,6 +167,8 @@ function launchSelected(combinedResults, selectedIndex) {
     Quickshell.execDetached(["xdg-open", entry.path])
   } else if (entry.kind === "calc") {
     Quickshell.execDetached(["wl-copy", entry.result])
+  } else if (entry.kind === "emoji") {
+    Quickshell.execDetached(["wl-copy", entry.emoji])
   }
 }
 

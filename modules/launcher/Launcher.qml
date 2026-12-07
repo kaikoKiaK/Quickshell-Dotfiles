@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../theme"
 
 import Quickshell
 import Quickshell.Wayland
@@ -34,13 +35,40 @@ PanelWindow {
     // ── Filtered app list ─────────────────────────────────────────────────
     property int selectedIndex: 0
 
+    // `:query` switches the launcher into emoji mode.
+    property bool emojiMode: searchField.text.startsWith(":")
+    property string emojiQuery: root.emojiMode ? searchField.text.slice(1).trim() : ""
+    property var emojiData: []
+
     property var filteredApps: Logic.filteredApps(DesktopEntries.applications.values, searchField.text.toLowerCase().trim())
 
     // ── File search results (populated asynchronously by fileSearchProcess) ─
     property var fileResults: []
 
     // ── Combined results shown in the list (apps first, then matching files)
-    property var combinedResults: Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
+    property var combinedResults: root.emojiMode
+        ? Logic.emojiResults(root.emojiData, root.emojiQuery)
+        : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
+
+    // Emoji dataset (vendored from the Unicode list shipped with noctalia, MIT).
+    FileView {
+        id: emojiFile
+        path: Qt.resolvedUrl("emoji.json").toString().replace("file://", "")
+        blockLoading: true
+        watchChanges: false
+        printErrors: true
+
+        function parseEmojis() {
+            try {
+                root.emojiData = JSON.parse(text());
+            } catch (e) {
+                console.warn("Failed to parse emoji.json:", e);
+            }
+        }
+
+        onLoaded: parseEmojis()
+        Component.onCompleted: parseEmojis()
+    }
 
     // ── File search process ─────────────────────────────────────────────────
     // Debounced so we don't spawn a search on every keystroke.
@@ -94,6 +122,31 @@ PanelWindow {
         searchField.forceActiveFocus();
     }
 
+    function toggleEmoji() {
+        root.showKeybinds = false;
+        root.fileResults = [];
+        fileSearchProcess.running = false;
+        if (root.emojiMode) {
+            searchField.text = "";
+        } else {
+            searchField.text = ":";
+            searchField.cursorPosition = 1;
+        }
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
+    // Open directly in emoji mode (used by the `emoji` IPC target).
+    function openEmoji(query) {
+        root.showKeybinds = false;
+        root.fileResults = [];
+        fileSearchProcess.running = false;
+        searchField.text = ":" + (query !== undefined && query !== null ? String(query) : "");
+        searchField.cursorPosition = searchField.text.length;
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
     function close() {
         searchField.text = "";
         root.selectedIndex = 0;
@@ -106,7 +159,7 @@ PanelWindow {
     // ── Overlay backdrop ─────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.black
         opacity: root.launcherVisible ? 0.55 : 0
         Behavior on opacity {
             NumberAnimation {
@@ -128,8 +181,8 @@ PanelWindow {
         anchors.centerIn: parent
 
         radius: 12
-        color: "#101010"
-        border.color: "#2a2a2a"
+        color: Theme.background
+        border.color: Theme.border
         border.width: 1
 
         opacity: root.launcherVisible ? 1 : 0
@@ -158,7 +211,7 @@ PanelWindow {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            border.color: "#8caaee"
+            border.color: Theme.accent
             border.width: 1
             opacity: 0.25
         }
@@ -179,17 +232,17 @@ PanelWindow {
                     id: searchIcon
                     anchors.verticalCenter: parent.verticalCenter
                     text: "\uf002" // Nerd Font magnifying glass
-                    color: "#8caaee"
+                    color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                 }
 
                 TextInput {
                     id: searchField
-                    width: parent.width - searchIcon.width - keybindsButton.width - searchRow.spacing * 2
+                    width: parent.width - searchIcon.width - emojiButton.width - keybindsButton.width - searchRow.spacing * 3
                     height: 40
-                    color: "#eeeeee"
-                    selectionColor: "#8caaee"
+                    color: Theme.text
+                    selectionColor: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     verticalAlignment: TextInput.AlignVCenter
@@ -198,8 +251,8 @@ PanelWindow {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: root.showKeybinds ? "Search keybinds..." : "Search applications and files..."
-                        color: "#444444"
+                        text: root.showKeybinds ? "Search keybinds..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
+                        color: Theme.textGhost
                         font: searchField.font
                         visible: searchField.text === ""
                     }
@@ -207,6 +260,12 @@ PanelWindow {
                     onTextChanged: {
                         root.selectedIndex = 0;
                         if (root.showKeybinds) {
+                            fileSearchDebounce.stop();
+                            fileSearchProcess.running = false;
+                            root.fileResults = [];
+                            return;
+                        }
+                        if (searchField.text.startsWith(":")) {
                             fileSearchDebounce.stop();
                             fileSearchProcess.running = false;
                             root.fileResults = [];
@@ -226,6 +285,8 @@ PanelWindow {
                         if (event.key === Qt.Key_Escape) {
                             if (root.showKeybinds)
                                 root.toggleKeybinds();
+                            else if (root.emojiMode)
+                                searchField.text = "";
                             else
                                 root.close();
                             event.accepted = true;
@@ -263,6 +324,37 @@ PanelWindow {
                 }
 
                 Item {
+                    id: emojiButton
+                    width: 30
+                    height: 40
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: root.emojiMode ? Theme.selection : (emojiArea.containsMouse ? Theme.surfaceAlt : "transparent")
+                        border.color: root.emojiMode ? Theme.accent : "transparent"
+                        border.width: 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf118"
+                            color: root.emojiMode ? Theme.accent : (emojiArea.containsMouse ? Theme.textSoft : Theme.textDisabled)
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 16
+                        }
+                    }
+
+                    MouseArea {
+                        id: emojiArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleEmoji()
+                    }
+                }
+
+                Item {
                     id: keybindsButton
                     width: 30
                     height: 40
@@ -271,14 +363,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
-                        color: root.showKeybinds ? "#1e1e2e" : (keybindsArea.containsMouse ? "#1a1a1a" : "transparent")
-                        border.color: root.showKeybinds ? "#8caaee" : "transparent"
+                        color: root.showKeybinds ? Theme.selection : (keybindsArea.containsMouse ? Theme.surfaceAlt : "transparent")
+                        border.color: root.showKeybinds ? Theme.accent : "transparent"
                         border.width: 1
 
                         Text {
                             anchors.centerIn: parent
                             text: "\uf11c"
-                            color: root.showKeybinds ? "#8caaee" : (keybindsArea.containsMouse ? "#dddddd" : "#777777")
+                            color: root.showKeybinds ? Theme.accent : (keybindsArea.containsMouse ? Theme.textSoft : Theme.textDisabled)
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 16
                         }
@@ -298,7 +390,7 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: "#2a2a2a"
+                color: Theme.border
             }
 
             // ── Results list / keybinds panel ───────────────────────────
@@ -331,7 +423,7 @@ PanelWindow {
                             contentItem: Rectangle {
                                 implicitWidth: 4
                                 radius: 2
-                                color: "#555555"
+                                color: Theme.textFaint
                             }
                             background: Item {}
                         }
@@ -378,8 +470,8 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: root.combinedResults.length === 0
-                            text: "No results"
-                            color: "#444444"
+                            text: root.emojiMode ? "No emojis found" : "No results"
+                            color: Theme.textGhost
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 14
                         }
@@ -389,7 +481,7 @@ PanelWindow {
                             required property var modelData
                             required property int index
                             width: listView.width - 12
-                            height: modelData.kind === "app" ? 44 : 46
+                            height: modelData.kind === "file" ? 46 : 44
 
                             Loader {
                                 anchors.fill: parent
@@ -398,6 +490,8 @@ PanelWindow {
                                         return appComponent;
                                     if (delegateRoot.modelData.kind === "file")
                                         return fileComponent;
+                                    if (delegateRoot.modelData.kind === "emoji")
+                                        return emojiComponent;
                                     return calcComponent;
                                 }
                             }
@@ -440,6 +534,21 @@ PanelWindow {
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
                                     width: listView.width - 12
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: emojiComponent
+                                EmojiEntry {
+                                    emoji: delegateRoot.modelData.emoji
+                                    emojiName: delegateRoot.modelData.name
+                                    category: delegateRoot.modelData.category
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width - 12
+
                                     onActivated: root.launchSelected()
                                     onHoverChanged: idx => root.selectedIndex = idx
                                 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../theme"
 
 import Quickshell
 import QtQuick
@@ -16,7 +17,7 @@ Rectangle {
     implicitHeight: 44
     width: parent ? parent.width : 0
     radius: 6
-    color: root.isSelected ? "#1e1e2e" : "transparent"
+    color: root.isSelected ? Theme.selection : "transparent"
 
     Behavior on color {
         ColorAnimation {
@@ -27,7 +28,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        color: "#eeeeee"
+        color: Theme.text
         opacity: root.isSelected ? 0.07 : 0
         Behavior on opacity {
             NumberAnimation {
@@ -40,7 +41,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.color: "#8caaee"
+        border.color: Theme.accent
         border.width: 1
         opacity: root.isSelected ? 0.6 : 0
         Behavior on opacity {
@@ -66,7 +67,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: "󰃬"
-                color: root.isSelected ? "#8caaee" : "#555555"
+                color: root.isSelected ? Theme.accent : Theme.textFaint
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
                 Behavior on color {
@@ -79,7 +80,7 @@ Rectangle {
 
         Text {
             text: root.label
-            color: root.isSelected ? "#eeeeee" : "#aaaaaa"
+            color: root.isSelected ? Theme.text : Theme.textSecondary
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 14
             font.weight: root.isSelected ? Font.Medium : Font.Normal

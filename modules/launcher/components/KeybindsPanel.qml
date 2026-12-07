@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../theme"
 
 import Quickshell
 import Quickshell.Io
@@ -160,7 +161,7 @@ Item {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Keybinds"
-                color: "#eeeeee"
+                color: Theme.text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 14
                 font.weight: Font.Bold
@@ -170,7 +171,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: panel.matchCount + (panel.filterText.trim() === "" ? " bindings" : " matches")
-                color: "#666666"
+                color: Theme.textMuted
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 11
             }
@@ -193,7 +194,7 @@ Item {
                     contentItem: Rectangle {
                         implicitWidth: 4
                         radius: 2
-                        color: "#555555"
+                        color: Theme.textFaint
                     }
                     background: Item {}
                 }
@@ -222,7 +223,7 @@ Item {
                                 anchors.bottomMargin: 2
                                 width: parent.width
                                 text: delegateRoot.modelData.title
-                                color: "#8caaee"
+                                color: Theme.accent
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
@@ -238,7 +239,7 @@ Item {
                             width: parent.width
                             height: 36
                             radius: 6
-                            color: bindHover.hovered ? "#161616" : "transparent"
+                            color: bindHover.hovered ? Theme.surface : "transparent"
 
                             HoverHandler {
                                 id: bindHover
@@ -266,15 +267,15 @@ Item {
                                             height: 22
                                             width: keyLabel.implicitWidth + 12
                                             radius: 4
-                                            color: "#1e1f20"
-                                            border.color: "#3a3a3a"
+                                            color: Theme.input
+                                            border.color: Theme.borderStrong
                                             border.width: 1
 
                                             Text {
                                                 id: keyLabel
                                                 anchors.centerIn: parent
                                                 text: panel.formatKey(keyPart.modelData)
-                                                color: "#dddddd"
+                                                color: Theme.textSoft
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 11
                                             }
@@ -286,7 +287,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - keysRow.width - parent.spacing - (lockIcon.visible ? lockIcon.width + 8 : 0)
                                     text: delegateRoot.modelData.description
-                                    color: "#bbbbbb"
+                                    color: Theme.textMutedAlt
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     elide: Text.ElideRight
@@ -297,7 +298,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: delegateRoot.modelData.locked === true
                                     text: "\uf023"
-                                    color: "#666666"
+                                    color: Theme.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
@@ -314,7 +315,7 @@ Item {
                 wrapMode: Text.Wrap
                 visible: panel.loading || panel.error.length > 0 || panel.items.length === 0
                 text: panel.loading ? "Loading keybinds\u2026" : (panel.error.length > 0 ? panel.error : "No keybinds match")
-                color: panel.error.length > 0 ? "#f38ba8" : "#555555"
+                color: panel.error.length > 0 ? Theme.pink : Theme.textFaint
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
             }
