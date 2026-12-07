@@ -11,6 +11,9 @@ Item {
 
     property bool _showPopup: false
 
+    // notification-center popout (history), toggled by right-clicking the clock
+    property bool showCenter: false
+
     readonly property Notification notif: NotificationService.current
     readonly property bool morphed: notif !== null && !NotificationService.dnd
 
@@ -31,10 +34,22 @@ Item {
         if (root.morphed)
             return;
         root._showPopup = !root._showPopup;
+        if (root._showPopup)
+            root.showCenter = false;
     }
 
     function closeCalendar() {
         root._showPopup = false;
+    }
+
+    function toggleCenter() {
+        root.showCenter = !root.showCenter;
+        if (root.showCenter)
+            root._showPopup = false;
+    }
+
+    function closeCenter() {
+        root.showCenter = false;
     }
 
     implicitWidth: morphed ? cardWidth : label.implicitWidth + 26
@@ -129,8 +144,13 @@ Item {
         // or dismiss the notification card while morphed
         MouseArea {
             anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: root.morphed ? Qt.ArrowCursor : Qt.PointingHandCursor
-            onClicked: {
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    root.toggleCenter();
+                    return;
+                }
                 if (root.morphed) {
                     NotificationService.dismissCurrent();
                 } else {

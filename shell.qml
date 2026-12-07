@@ -13,8 +13,7 @@ import "modules/bar/popouts/systemmonitor"
 import "modules/launcher/"
 import "modules/wallpaperChanger"
 import "modules/lockscreen"
-
-// import "modules/notification"
+import "modules/notification"
 
 ShellRoot {
     id: shellRoot
@@ -55,6 +54,19 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "notifications"
+        function toggle() {
+            const focused = Hyprland.focusedMonitor?.name;
+            for (const instance of screenVariants.instances) {
+                if (instance.modelData.name === focused) {
+                    instance.clockWidget.toggleCenter();
+                    return;
+                }
+            }
+        }
+    }
+
     LockContext {
         id: lockContext
         onUnlocked: LockState.unlock()
@@ -71,11 +83,6 @@ ShellRoot {
         }
     }
 
-    // NotificationPopups {
-    //     id: notificationPopups
-    //     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-    // }
-
     Variants {
         id: screenVariants
         model: Quickshell.screens
@@ -84,6 +91,7 @@ ShellRoot {
             id: screenRoot
             required property ShellScreen modelData
             property alias aiChatWidget: bar.aiChatWidget
+            property alias clockWidget: bar.clockWidget
 
             WallpaperChanger {
                 targetScreen: screenRoot.modelData
@@ -99,6 +107,13 @@ ShellRoot {
                 barHeight: bar.barHeight
                 clockWidget: bar.clockWidget
                 visible: bar.clockWidget.showCalendar
+            }
+
+            NotificationCenter {
+                targetScreen: screenRoot.modelData
+                barHeight: bar.barHeight
+                clockWidget: bar.clockWidget
+                visible: bar.clockWidget.showCenter
             }
 
             MediaPopout {

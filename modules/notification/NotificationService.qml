@@ -17,6 +17,41 @@ Singleton {
     readonly property alias popups: server.trackedNotifications
     readonly property int queuedCount: queue.length
 
+    // Snapshots of everything that has arrived, so the notification center can
+    // keep showing it after the live notification has expired/been dismissed.
+    property var history: []
+    property int maxHistory: 50
+    readonly property int historyCount: history.length
+    property int _historySeq: 0
+
+    function addHistory(n) {
+        if (!n)
+            return;
+        const entry = {
+            key: root._historySeq++,
+            appName: n.appName,
+            appIcon: n.appIcon,
+            image: n.image,
+            summary: n.summary,
+            body: n.body,
+            urgency: n.urgency,
+            time: Date.now()
+        };
+        const h = root.history.slice();
+        h.unshift(entry);
+        if (h.length > root.maxHistory)
+            h.length = root.maxHistory;
+        root.history = h;
+    }
+
+    function removeHistory(key) {
+        root.history = root.history.filter(e => e.key !== key);
+    }
+
+    function clearHistory() {
+        root.history = [];
+    }
+
     // How long the current notification should stay before auto-dismissing.
     // -1 means "keep it until it is closed" (critical / client asked for that).
     function timeoutFor(n) {
@@ -138,6 +173,7 @@ Singleton {
 
         onNotification: n => {
             n.tracked = true;
+            root.addHistory(n);
             if (root.dnd) {
                 n.expire();
                 return;
