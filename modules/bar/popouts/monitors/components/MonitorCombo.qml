@@ -1,3 +1,4 @@
+import "../../../../theme"
 import QtQuick
 import QtQuick.Controls
 import "../../animations"
@@ -19,7 +20,7 @@ ComboBox {
 
     contentItem: Text {
         text: combo.currentIndex >= 0 && combo.model && combo.currentIndex < combo.model.length ? combo.display(combo.model[combo.currentIndex]) : combo.placeholder
-        color: "#eeeeee"
+        color: Theme.text
         font: combo.font
         verticalAlignment: Text.AlignVCenter
         leftPadding: 8
@@ -27,9 +28,9 @@ ComboBox {
     }
 
     background: Rectangle {
-        color: "#1e1f20"
+        color: Theme.input
         radius: 7
-        border.color: "#3a3a3a"
+        border.color: Theme.borderStrong
         border.width: 1
     }
 
@@ -51,9 +52,9 @@ ComboBox {
         }
 
         background: Rectangle {
-            color: "#1e1f20"
+            color: Theme.input
             radius: 7
-            border.color: "#3a3a3a"
+            border.color: Theme.borderStrong
             border.width: 1
         }
     }
@@ -67,7 +68,7 @@ ComboBox {
         contentItem: Text {
             text: combo.display(del.modelData)
             width: del.availableWidth
-            color: "#eeeeee"
+            color: Theme.text
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 13
             verticalAlignment: Text.AlignVCenter
@@ -76,7 +77,7 @@ ComboBox {
         }
         highlighted: combo.highlightedIndex === del.index
         background: Rectangle {
-            color: del.highlighted ? "#2a2a2a" : "transparent"
+            color: del.highlighted ? Theme.border : "transparent"
 
             Behavior on color {
                 CAnim {}

@@ -1,4 +1,5 @@
 pragma Singleton
+import "../../../theme"
 
 import Quickshell
 
@@ -69,7 +70,7 @@ Singleton {
     }
 
     function groupColor(popout, name) {
-        const palette = [popout.accentGreen, popout.accentBlue, "#cba6f7", popout.accentOrange, "#f38ba8", "#a6da95"];
+        const palette = [popout.accentGreen, popout.accentBlue, Theme.mauve, popout.accentOrange, Theme.pink, Theme.green];
         let hash = 0;
         const text = String(name);
         for (let i = 0; i < text.length; i++)

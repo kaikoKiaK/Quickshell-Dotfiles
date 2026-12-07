@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -13,7 +14,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         radius: 5
 
         Row {
@@ -48,7 +49,7 @@ Item {
                         text: wsBtn.isActive ? "" : ""
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: wsBtn.isActive ? 17 : 14
-                        color: wsBtn.isActive ? "#eeeeee" : "#666666"
+                        color: wsBtn.isActive ? Theme.text : Theme.textMuted
 
                         scale: wsBtn.isActive ? 1.1 : hoverHandler.hovered ? 1.05 : 1.0
                         Behavior on scale {

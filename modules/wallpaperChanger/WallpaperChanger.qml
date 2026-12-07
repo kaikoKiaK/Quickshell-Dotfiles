@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../theme"
 
 import Quickshell
 import Quickshell.Wayland
@@ -16,7 +17,7 @@ PanelWindow {
         bottom: true
     }
     exclusiveZone: -1
-    color: "#000000"  // black fallback instead of transparent
+    color: Theme.black  // black fallback instead of transparent
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "wallpaper"
 

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../theme"
 
 import QtQuick
 import Quickshell
@@ -16,7 +17,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         topRightRadius: 5
         bottomRightRadius: 5
 
@@ -36,7 +37,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: "#ffffff"
+            color: Theme.textBright
             topRightRadius: 5
             bottomRightRadius: 5
             opacity: hoverHandler.hovered ? 0.06 : 0
@@ -80,7 +81,7 @@ Item {
                 anchors.fill: iconSource
                 source: iconSource
                 colorization: 1.0
-                colorizationColor: "#eeeeee"
+                colorizationColor: Theme.text
 
                 Behavior on colorizationColor {
                     ColorAnimation {
@@ -167,8 +168,8 @@ Item {
                 bottomLeftRadius: 8
                 topRightRadius: 8
                 bottomRightRadius: 8
-                color: "#101010"
-                border.color: "#2a2a2a"
+                color: Theme.background
+                border.color: Theme.border
 
                 ChatWindow {
                     id: chatWindowInstance

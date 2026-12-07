@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -93,7 +94,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         radius: 5
 
         // Border glow
@@ -101,7 +102,7 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            // border.color: root.cpuPercent > 80 || root.memPercent > 80 ? "#ff5555" : "#eeeeee"
+            // border.color: root.cpuPercent > 80 || root.memPercent > 80 ? Theme.error : Theme.text
             // border.width: 1
             opacity: hoverHandler.hovered ? 0.35 : 0
             Behavior on opacity {
@@ -116,7 +117,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: root.cpuPercent > 80 || root.memPercent > 80 ? "#ff5555" : "#ffffff"
+            color: root.cpuPercent > 80 || root.memPercent > 80 ? Theme.error : Theme.textBright
             opacity: hoverHandler.hovered ? 0.06 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -136,7 +137,7 @@ Item {
                 spacing: 4
                 Text {
                     text: "󰍛 "
-                    color: root.cpuPercent > 80 ? "#ff5555" : root.cpuPercent > 50 ? "#ffaa55" : "#55ff99"
+                    color: root.cpuPercent > 80 ? Theme.error : root.cpuPercent > 50 ? Theme.warning : Theme.success
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -148,7 +149,7 @@ Item {
                 }
                 Text {
                     text: root.cpuTemp.toFixed(0) + "°C"
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -161,7 +162,7 @@ Item {
                 }
                 Text {
                     text: root.cpuPercent.toFixed(0) + "%"
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -173,7 +174,7 @@ Item {
             // Divider
             Text {
                 text: "|"
-                color: "#333333"
+                color: Theme.borderFaint
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
             }
@@ -183,7 +184,7 @@ Item {
                 spacing: 4
                 Text {
                     text: " "
-                    color: root.memPercent > 80 ? "#ff5555" : root.memPercent > 50 ? "#ffaa55" : "#84bfed"
+                    color: root.memPercent > 80 ? Theme.error : root.memPercent > 50 ? Theme.warning : Theme.blueSoft
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -195,7 +196,7 @@ Item {
                 }
                 Text {
                     text: root.memUsed.toFixed(1) + " GB"
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold

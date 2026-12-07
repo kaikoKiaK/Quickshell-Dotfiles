@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -54,7 +55,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         topLeftRadius: 5
         topRightRadius: 5
         bottomLeftRadius: 5
@@ -82,7 +83,7 @@ Item {
             topRightRadius: 5
             bottomLeftRadius: 5
             bottomRightRadius: 5
-            color: "#ffffff"
+            color: Theme.textBright
             opacity: hoverHandler.hovered ? 0.06 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -101,14 +102,14 @@ Item {
                 spacing: 4
                 Text {
                     text: "󰇚"
-                    color: "#55ff99"
+                    color: Theme.success
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
                 }
                 Text {
                     text: root.formatSpeed(root.rxSpeed)
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -118,7 +119,7 @@ Item {
             // Divider
             Text {
                 text: "|"
-                color: "#333333"
+                color: Theme.borderFaint
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
             }
@@ -128,14 +129,14 @@ Item {
                 spacing: 4
                 Text {
                     text: "󰕒"
-                    color: "#8caaee"
+                    color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
                 }
                 Text {
                     text: root.formatSpeed(root.txSpeed)
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold

@@ -1,3 +1,4 @@
+import "../../../theme"
 import QtQuick
 import "./components"
 
@@ -15,8 +16,8 @@ Rectangle {
     anchors.left: parent.left
     anchors.leftMargin: 10
     radius: 8
-    color: "#101010"
-    border.color: "#2a2a2a"
+    color: Theme.background
+    border.color: Theme.border
     border.width: 1
     transformOrigin: Item.TopLeft
 
@@ -72,7 +73,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Monitors"
-                color: "#eeeeee"
+                color: Theme.text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
                 font.weight: Font.Bold
@@ -85,13 +86,13 @@ Rectangle {
                 width: 24
                 height: 24
                 radius: 6
-                color: refreshArea.containsMouse && !card.controller.detecting ? "#242424" : "transparent"
+                color: refreshArea.containsMouse && !card.controller.detecting ? Theme.surfaceActive : "transparent"
                 opacity: card.controller.detecting ? 0.5 : 1
 
                 Text {
                     anchors.centerIn: parent
                     text: "\u27f3"
-                    color: "#cccccc"
+                    color: Theme.textBody
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 15
                 }
@@ -116,7 +117,7 @@ Rectangle {
 
                 Text {
                     text: "Monitor"
-                    color: "#888888"
+                    color: Theme.textDim
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
                 }
@@ -140,7 +141,7 @@ Rectangle {
                     width: parent.width
                     visible: card.controller.detecting || card.controller.detectError.length > 0 || card.controller.monitors.length === 0
                     text: card.controller.detecting ? "Detecting monitors\u2026" : (card.controller.detectError.length > 0 ? card.controller.detectError : "No DDC monitors detected")
-                    color: card.controller.detectError.length > 0 ? "#f38ba8" : "#666666"
+                    color: card.controller.detectError.length > 0 ? Theme.pink : Theme.textMuted
                     wrapMode: Text.Wrap
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
@@ -155,7 +156,7 @@ Rectangle {
                 Text {
                     visible: card.controller.selectedMonitor >= 0 && card.controller.selectedMonitor < card.controller.monitors.length && card.controller.monitors[card.controller.selectedMonitor].inputs.length > 0
                     text: "Input Source"
-                    color: "#888888"
+                    color: Theme.textDim
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
                 }
@@ -212,7 +213,7 @@ Rectangle {
             to: 100
             suffix: "%"
             value: card.controller.volume
-            fillColor: "#a6da95"
+            fillColor: Theme.green
             enabled: card.controller.monitors.length > 0
             opacity: enabled ? 1 : 0.45
             onCommitted: function (v) {

@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -276,7 +277,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
 
         HoverHandler {
             id: hoverHandler
@@ -305,7 +306,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: "#ffffff"
+            color: Theme.textBright
             opacity: hoverHandler.hovered ? 0.06 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -325,13 +326,13 @@ Item {
             anchors.rightMargin: 4
             height: 3
             radius: 2
-            color: "#2a2a2a"
+            color: Theme.border
 
             Rectangle {
                 width: parent.width * Math.min(root.volume / 100, 1)
                 height: parent.height
                 radius: parent.radius
-                color: root.muted ? "#666666" : root.volume > 100 ? "#ff5555" : root.volume > 66 ? "#8caaee" : "#55ff99"
+                color: root.muted ? Theme.textMuted : root.volume > 100 ? Theme.error : root.volume > 66 ? Theme.accent : Theme.success
                 Behavior on width {
                     NumberAnimation {
                         duration: 150
@@ -359,7 +360,7 @@ Item {
 
                 Text {
                     text: root.muted ? "󰝟" : root.volume === 0 ? "󰸈" : root.volume < 50 ? "󰖀" : "󰕾"
-                    color: root.muted ? "#666666" : "#8caaee"
+                    color: root.muted ? Theme.textMuted : Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -372,7 +373,7 @@ Item {
 
                 Text {
                     text: root.volume + "%"
-                    color: root.muted ? "#666666" : "#eeeeee"
+                    color: root.muted ? Theme.textMuted : Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold

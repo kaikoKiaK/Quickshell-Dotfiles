@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../../theme"
 
 import Quickshell
 import QtQuick
@@ -35,8 +36,8 @@ PanelWindow {
         anchors.left: parent.left
         anchors.leftMargin: root.audioWidget.x / 8
         radius: 8
-        color: "#101010"
-        border.color: "#2a2a2a"
+        color: Theme.background
+        border.color: Theme.border
         border.width: 1
         transformOrigin: Item.TopLeft
 
@@ -100,7 +101,7 @@ PanelWindow {
                     radius: width / 2
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    color: sinkToggleHover.hovered ? "#1e1e1e" : "transparent"
+                    color: sinkToggleHover.hovered ? Theme.surfaceHover : "transparent"
                     z: 1
 
                     Behavior on color {
@@ -110,7 +111,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: root.currentSinkIndex === 0 ? "󰋋" : "󰍹"
-                        color: sinkToggleHover.hovered ? "#eeeeee" : "#666666"
+                        color: sinkToggleHover.hovered ? Theme.text : Theme.textMuted
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 16
                     }
@@ -134,7 +135,7 @@ PanelWindow {
                 Text {
                     visible: !playerSwitcher.visible
                     text: "NOW PLAYING"
-                    color: "#555555"
+                    color: Theme.textFaint
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 10
                     font.weight: Font.Bold
@@ -167,7 +168,7 @@ PanelWindow {
                                 width: label.implicitWidth + 18
                                 height: 24
                                 radius: 6
-                                color: tab.index === root.audioWidget.selectedPlayerIndex ? "#8caaee" : "#2a2a2a"
+                                color: tab.index === root.audioWidget.selectedPlayerIndex ? Theme.accent : Theme.border
 
                                 Behavior on color {
                                     CAnim {}
@@ -177,7 +178,7 @@ PanelWindow {
                                     id: label
                                     anchors.centerIn: parent
                                     text: tab.modelData.name.split(".")[0].toUpperCase()
-                                    color: tab.index === root.audioWidget.selectedPlayerIndex ? "#101010" : "#888888"
+                                    color: tab.index === root.audioWidget.selectedPlayerIndex ? Theme.background : Theme.textDim
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.weight: Font.Bold
@@ -212,7 +213,7 @@ PanelWindow {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.audioWidget.mediaTitle
-                                color: "#eeeeee"
+                                color: Theme.text
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 18
                                 font.weight: Font.Bold
@@ -224,7 +225,7 @@ PanelWindow {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.audioWidget.mediaArtist
-                                color: "#666666"
+                                color: Theme.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 14
                                 elide: Text.ElideRight
@@ -286,7 +287,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: "󰒮"
-                            color: prevPopupHover.hovered ? "#eeeeee" : "#666666"
+                            color: prevPopupHover.hovered ? Theme.text : Theme.textMuted
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 40
                             scale: prevPopupHover.hovered ? 1.2 : 1.0
@@ -317,7 +318,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: root.audioWidget.isPlaying ? "󰏤" : "󰐊"
-                            color: playPopupHover.hovered ? "#8caaee" : "#eeeeee"
+                            color: playPopupHover.hovered ? Theme.accent : Theme.text
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 52
                             scale: playPopupHover.hovered ? 1.2 : 1.0
@@ -348,7 +349,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: "󰒭"
-                            color: nextPopupHover.hovered ? "#eeeeee" : "#666666"
+                            color: nextPopupHover.hovered ? Theme.text : Theme.textMuted
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 40
                             scale: nextPopupHover.hovered ? 1.2 : 1.0
@@ -391,7 +392,7 @@ PanelWindow {
                             height: seekBarHover.hovered ? 18 : 8
                             anchors.verticalCenter: parent.verticalCenter
                             radius: 4
-                            color: "#2a2a2a"
+                            color: Theme.border
 
                             Behavior on height {
                                 Anim {
@@ -403,7 +404,7 @@ PanelWindow {
                                 width: root.audioWidget.mediaDuration > 0 ? parent.width * (root.audioWidget.mediaPosition / root.audioWidget.mediaDuration) : 0
                                 height: parent.height
                                 radius: parent.radius
-                                color: "#8caaee"
+                                color: Theme.accent
                                 Behavior on width {
                                     Anim {
                                         type: Anim.DefaultEffects
@@ -460,7 +461,7 @@ PanelWindow {
                                         radius: width / 2
                                         anchors.centerIn: parent
                                         color: "transparent"
-                                        border.color: "#ff5555"
+                                        border.color: Theme.error
                                         border.width: 1.5
                                         opacity: 0
                                         scale: 1
@@ -498,13 +499,13 @@ PanelWindow {
                                     height: 10
                                     radius: width / 2
                                     anchors.centerIn: parent
-                                    color: "#ff5555"
+                                    color: Theme.error
                                 }
                             }
 
                             Text {
                                 text: "LIVE"
-                                color: "#ff5555"
+                                color: Theme.error
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 16
                                 font.weight: Font.Bold
@@ -539,7 +540,7 @@ PanelWindow {
                             Text {
                                 id: posLabel
                                 text: root.audioWidget.formatTime(root.audioWidget.mediaPosition)
-                                color: "#666666"
+                                color: Theme.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -552,7 +553,7 @@ PanelWindow {
                             Text {
                                 id: durLabel
                                 text: root.audioWidget.formatTime(root.audioWidget.mediaDuration)
-                                color: "#666666"
+                                color: Theme.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -567,8 +568,8 @@ PanelWindow {
                 height: parent.height
                 visible: mediaPopout.sliderCount > 0
                 radius: 8
-                color: "#151515"
-                border.color: "#232323"
+                color: Theme.surfaceMedia
+                border.color: Theme.borderSubtle
                 border.width: 1
 
                 Row {
@@ -590,8 +591,8 @@ PanelWindow {
                                 let vols = root.audioWidget.mediaPlayerVolumes;
                                 return index < vols.length ? vols[index] : 0;
                             }
-                            accentTop: modelData.indexOf("brave") === 0 ? "#ff5301" : modelData.indexOf("spotify") === 0 ? "#34bb63" : "#8caaee"
-                            accentBottom: modelData.indexOf("brave") === 0 ? "#ff2301" : modelData.indexOf("spotify") === 0 ? "#32834e" : "#8caaee"
+                            accentTop: modelData.indexOf("brave") === 0 ? Theme.braveTop : modelData.indexOf("spotify") === 0 ? Theme.spotifyTop : Theme.accent
+                            accentBottom: modelData.indexOf("brave") === 0 ? Theme.braveBottom : modelData.indexOf("spotify") === 0 ? Theme.spotifyBottom : Theme.accent
                             property int lastSoundVolume: -1
 
                             onVolumeDragged: function (vol) {
@@ -630,8 +631,8 @@ PanelWindow {
                                 let vols = root.audioWidget.extraAudioVolumes;
                                 return index < vols.length ? vols[index] : 0;
                             }
-                            accentTop: "#cba6f7"
-                            accentBottom: "#a78bfa"
+                            accentTop: Theme.mauve
+                            accentBottom: Theme.violet
                             property int lastSoundVolume: -1
 
                             onVolumeDragged: function (vol) {

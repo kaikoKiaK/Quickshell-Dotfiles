@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../theme"
 
 import QtQuick
 import Quickshell
@@ -39,7 +40,7 @@ Item {
         anchors.fill: parent
         visible: root.items.length > 0
         radius: 5
-        color: "#101010"
+        color: Theme.background
     }
 
     Row {
@@ -79,7 +80,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: 4
-                    color: (mouseArea.containsMouse || menuPopup.visible) ? "#1e1e1e" : "transparent"
+                    color: (mouseArea.containsMouse || menuPopup.visible) ? Theme.surfaceHover : "transparent"
 
                     Behavior on color {
                         ColorAnimation {
@@ -106,7 +107,7 @@ Item {
                     anchors.centerIn: parent
                     visible: !icon.visible
                     text: (slot.modelData.title || "?").substring(0, 1).toUpperCase()
-                    color: "#8caaee"
+                    color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
                     font.weight: Font.Bold
@@ -117,7 +118,7 @@ Item {
                     width: 5
                     height: 5
                     radius: 2.5
-                    color: "#8caaee"
+                    color: Theme.accent
                     anchors.right: icon.right
                     anchors.bottom: icon.bottom
                     anchors.rightMargin: -1

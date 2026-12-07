@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
@@ -70,12 +71,12 @@ Item {
 
     readonly property color accent: {
         if (!shown)
-            return "#5b9bd5";
+            return Theme.accentAlt;
         if (shown.urgency === NotificationUrgency.Critical)
-            return "#e05555";
+            return Theme.critical;
         if (shown.urgency === NotificationUrgency.Low)
-            return "#888888";
-        return "#5b9bd5";
+            return Theme.textDim;
+        return Theme.accentAlt;
     }
 
     // pause the 5s countdown while the card is hovered (counter, so multi-monitor is safe)
@@ -102,7 +103,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         radius: root.morphed ? 10 : 5
         clip: true
         Behavior on radius {
@@ -116,7 +117,7 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            border.color: root.morphed ? (hoverHandler.hovered ? root.accent : "#2a2a2a") : "#eeeeee"
+            border.color: root.morphed ? (hoverHandler.hovered ? root.accent : Theme.border) : Theme.text
             border.width: 1
             opacity: root.morphed ? 1 : (hoverHandler.hovered ? 0.35 : 0)
             Behavior on opacity {
@@ -130,7 +131,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: "#ffffff"
+            color: Theme.textBright
             opacity: !root.morphed && hoverHandler.hovered ? 0.06 : 0
             Behavior on opacity {
                 NumberAnimation {
@@ -165,7 +166,7 @@ Item {
             x: (parent.width - width) / 2
             y: (root.baseHeight - height) / 2
             text: root.timeText
-            color: "#eeeeee"
+            color: Theme.text
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 16
             font.weight: Font.Bold
@@ -220,7 +221,7 @@ Item {
                 rightMargin: 10
             }
             text: "+" + NotificationService.queuedCount
-            color: "#666666"
+            color: Theme.textMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
         }

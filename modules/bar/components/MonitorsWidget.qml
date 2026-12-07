@@ -1,3 +1,4 @@
+import "../../theme"
 import QtQuick
 import Quickshell
 
@@ -23,7 +24,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         topRightRadius: 0
         bottomRightRadius: 0
         topLeftRadius: 5
@@ -48,7 +49,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: "#ffffff"
+            color: Theme.textBright
             topRightRadius: 0
             bottomRightRadius: 0
             topLeftRadius: 5
@@ -66,7 +67,7 @@ Item {
             id: iconText
             anchors.centerIn: parent
             text: ""
-            color: "#eeeeee"
+            color: Theme.text
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
 

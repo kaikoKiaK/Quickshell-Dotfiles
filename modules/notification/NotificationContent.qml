@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../theme"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -45,7 +46,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: "󰂚"
-            color: "#666666"
+            color: Theme.textMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 24
         }
@@ -57,7 +58,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: root.notif ? root.notif.appName : ""
-                color: "#888888"
+                color: Theme.textDim
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -65,7 +66,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: root.notif ? root.notif.summary : ""
-                color: "#eeeeee"
+                color: Theme.text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
                 font.bold: true
@@ -81,7 +82,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.notif ? root.notif.body : ""
         textFormat: Text.StyledText
-        color: "#cccccc"
+        color: Theme.textBody
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 12
         wrapMode: Text.WordWrap
@@ -104,9 +105,9 @@ ColumnLayout {
                 implicitWidth: Math.min(label.implicitWidth + 20, 160)
                 implicitHeight: 26
                 radius: 6
-                color: btnMouse.pressed ? "#333333" : (btnMouse.containsMouse ? "#2a2a2a" : "#1a1a1a")
+                color: btnMouse.pressed ? Theme.borderFaint : (btnMouse.containsMouse ? Theme.border : Theme.surfaceAlt)
                 border.width: 1
-                border.color: "#333333"
+                border.color: Theme.borderFaint
                 Behavior on color {
                     ColorAnimation {
                         duration: 100
@@ -120,7 +121,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: btn.modelData.text
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
                 }

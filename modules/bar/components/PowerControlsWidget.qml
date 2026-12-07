@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../theme"
 
 import QtQuick
 import Quickshell.Io
@@ -37,8 +38,8 @@ Item {
     component SleepZ: Text {
         id: sleepZ
 
-        property color baseColor: "#ffffff"
-        property color hoverColor: "#8caaee"
+        property color baseColor: Theme.textBright
+        property color hoverColor: Theme.accent
         property bool hovered: false
         property bool pulsing: false
         property real phase: 0
@@ -77,7 +78,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: Theme.background
         radius: 5
 
         Row {
@@ -106,7 +107,7 @@ Item {
                     width: 32
                     height: root.height - 10
                     radius: 4
-                    color: hoverHandler.hovered ? "#1a1a1a" : "transparent"
+                    color: hoverHandler.hovered ? Theme.surfaceAlt : "transparent"
 
                     Behavior on color {
                         CAnim {
@@ -117,30 +118,30 @@ Item {
                     readonly property color iconColor: {
                         switch (btn.modelData.label) {
                         case "lock":
-                            return "#e8ae0e";
+                            return Theme.yellow;
                         case "suspend":
-                            return "#ffffff";
+                            return Theme.textBright;
                         case "reboot":
-                            return "#2ffbb8";
+                            return Theme.suspend;
                         case "poweroff":
-                            return "#e78284";
+                            return Theme.redPastel;
                         default:
-                            return "#eeeeee";
+                            return Theme.text;
                         }
                     }
 
                     readonly property color iconHoverColor: {
                         switch (btn.modelData.label) {
                         case "lock":
-                            return "#c7950c";
+                            return Theme.yellowDark;
                         case "suspend":
-                            return "#8caaee";
+                            return Theme.accent;
                         case "reboot":
-                            return "#08a875";
+                            return Theme.suspendHover;
                         case "poweroff":
-                            return "#ff5555";
+                            return Theme.error;
                         default:
-                            return "#eeeeee";
+                            return Theme.text;
                         }
                     }
 

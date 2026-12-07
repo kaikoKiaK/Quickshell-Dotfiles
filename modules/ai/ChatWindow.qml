@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../theme"
 
 import QtQuick
 import QtQuick.Controls
@@ -165,7 +166,7 @@ Item {
 
                 contentItem: Text {
                     text: modelSelector.displayText
-                    color: "#eeeeee"
+                    color: Theme.text
                     font: modelSelector.font
                     verticalAlignment: Text.AlignVCenter
                     leftPadding: 8
@@ -173,9 +174,9 @@ Item {
                 }
 
                 background: Rectangle {
-                    color: "#1e1f20"
+                    color: Theme.input
                     radius: 7
-                    border.color: "#3a3a3a"
+                    border.color: Theme.borderStrong
                     border.width: 1
                 }
 
@@ -194,9 +195,9 @@ Item {
                     }
 
                     background: Rectangle {
-                        color: "#1e1f20"
+                        color: Theme.input
                         radius: 7
-                        border.color: "#3a3a3a"
+                        border.color: Theme.borderStrong
                         border.width: 1
                     }
                 }
@@ -209,7 +210,7 @@ Item {
                     width: modelSelector.width
                     contentItem: Text {
                         text: delegateItem.modelData
-                        color: "#eeeeee"
+                        color: Theme.text
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 15
                         verticalAlignment: Text.AlignVCenter
@@ -217,7 +218,7 @@ Item {
                     }
                     highlighted: modelSelector.highlightedIndex === delegateItem.index
                     background: Rectangle {
-                        color: delegateItem.highlighted ? "#2a2a2a" : "transparent"
+                        color: delegateItem.highlighted ? Theme.border : "transparent"
                     }
                 }
             }
@@ -268,14 +269,14 @@ Item {
                             anchors.fill: clearIconSource
                             source: clearIconSource
                             colorization: 1.0
-                            colorizationColor: "#eeeeee"
+                            colorizationColor: Theme.text
                         }
                     }
                 }
                 background: Rectangle {
                     radius: width / 2
-                    color: clearButton.hovered ? "#2a2a2a" : "transparent"
-                    border.color: "#3a3a3a"
+                    color: clearButton.hovered ? Theme.border : "transparent"
+                    border.color: Theme.borderStrong
                     border.width: 1
 
                     Behavior on border.color {
@@ -345,7 +346,7 @@ Item {
                     anchors.right: messageItem.msgRole === "user" ? parent.right : undefined
                     anchors.left: messageItem.msgRole === "user" ? undefined : parent.left
                     radius: 10
-                    color: messageItem.msgRole === "user" ? "#8caaee" : "#1c1c1c"
+                    color: messageItem.msgRole === "user" ? Theme.accent : Theme.surfaceRaised
 
                     Loader {
                         id: bubbleContent
@@ -376,7 +377,7 @@ Item {
                                 width: thinkingDots.dotSize
                                 height: thinkingDots.dotSize
                                 radius: thinkingDots.dotSize / 2
-                                color: "#eeeeee"
+                                color: Theme.text
                             }
                             Rectangle {
                                 x: 12
@@ -384,7 +385,7 @@ Item {
                                 width: thinkingDots.dotSize
                                 height: thinkingDots.dotSize
                                 radius: thinkingDots.dotSize / 2
-                                color: "#eeeeee"
+                                color: Theme.text
                             }
                             Rectangle {
                                 x: 22
@@ -392,7 +393,7 @@ Item {
                                 width: thinkingDots.dotSize
                                 height: thinkingDots.dotSize
                                 radius: thinkingDots.dotSize / 2
-                                color: "#eeeeee"
+                                color: Theme.text
                             }
 
                             SequentialAnimation on offset0 {
@@ -474,7 +475,7 @@ Item {
                                             text: segmentLoader.segmentData.content
                                             textFormat: Text.MarkdownText
                                             wrapMode: Text.Wrap
-                                            color: messageItem.msgRole === "user" ? "#101010" : "#eeeeee"
+                                            color: messageItem.msgRole === "user" ? Theme.background : Theme.text
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 15
                                         }
@@ -486,8 +487,8 @@ Item {
                                             width: Math.min(codeText.implicitWidth + 20, chatView.width * 0.75)
                                             height: codeText.implicitHeight + 20
                                             radius: 6
-                                            color: "#0d0d0d"
-                                            border.color: "#333333"
+                                            color: Theme.codeBackground
+                                            border.color: Theme.borderFaint
                                             border.width: 1
 
                                             Text {
@@ -498,7 +499,7 @@ Item {
                                                 width: Math.min(implicitWidth, chatView.width * 0.75 - 20)
                                                 text: segmentLoader.segmentData.content
                                                 wrapMode: Text.Wrap
-                                                color: "#a6e3a1"
+                                                color: Theme.greenSoft
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 13
                                             }
@@ -520,13 +521,13 @@ Item {
                 id: inputField
                 Layout.fillWidth: true
                 placeholderText: "Ask anything..."
-                color: "#eeeeee"
-                placeholderTextColor: "#888888"
+                color: Theme.text
+                placeholderTextColor: Theme.textDim
                 padding: 10
                 rightPadding: 40
                 font.family: "JetBrainsMono Nerd Font"
                 background: Rectangle {
-                    color: "#1e1f20"
+                    color: Theme.input
                     radius: 7
                 }
                 onAccepted: {
@@ -552,7 +553,7 @@ Item {
 
                     contentItem: Text {
                         text: "\uf130"
-                        color: root.recording ? "#e06c75" : "#eeeeee"
+                        color: root.recording ? Theme.redSoft : Theme.text
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 15
                         horizontalAlignment: Text.AlignHCenter
@@ -635,7 +636,7 @@ Item {
 
                 contentItem: Text {
                     text: ""
-                    color: "#101010"
+                    color: Theme.background
                     font: sendMessageButton.font
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -650,7 +651,7 @@ Item {
 
                 background: Rectangle {
                     radius: width / 2
-                    color: "#EEEEEE"
+                    color: Theme.text
                 }
 
                 MouseArea {
@@ -667,7 +668,7 @@ Item {
             Layout.fillWidth: true
             visible: root.transcribing || root.transcriptionError.length > 0
             text: root.transcribing ? "Transcribing…" : root.transcriptionError
-            color: root.transcribing ? "#888888" : "#e06c75"
+            color: root.transcribing ? Theme.textDim : Theme.redSoft
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 11
             elide: Text.ElideRight

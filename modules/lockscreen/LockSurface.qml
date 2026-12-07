@@ -1,3 +1,4 @@
+import "../theme"
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Fusion
@@ -10,12 +11,12 @@ Rectangle {
     required property LockContext context
 
     // Silent / Nord palette
-    readonly property color bg: "#101010"
-    readonly property color fg: "#d8dee9"
-    readonly property color surface: "#1a1a1a"
-    readonly property color accent: "#81a1c1"
-    readonly property color accentContent: "#101010"
-    readonly property color error: "#bf616a"
+    readonly property color bg: Theme.background
+    readonly property color fg: Theme.nordText
+    readonly property color surface: Theme.surfaceAlt
+    readonly property color accent: Theme.nordAccent
+    readonly property color accentContent: Theme.background
+    readonly property color error: Theme.nordError
 
     readonly property string fontFamily: "Red Hat Display"
     readonly property string iconPath: "/usr/share/sddm/themes/silent/icons/"

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../../theme"
 
 import Quickshell
 import Quickshell.Io
@@ -151,8 +152,8 @@ PanelWindow {
             y: 0
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 8
-            color: "#101010"
-            border.color: "#2a2a2a"
+            color: Theme.background
+            border.color: Theme.border
             border.width: 1
             clip: true
             transformOrigin: Item.Top
@@ -210,7 +211,7 @@ PanelWindow {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: Qt.formatDateTime(new Date(root.viewYear, root.viewMonth, 1), "MMMM yyyy")
-                    color: "#eeeeee"
+                    color: Theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
                     font.weight: Font.Bold
@@ -241,7 +242,7 @@ PanelWindow {
                                         width: 34
                                         horizontalAlignment: Text.AlignHCenter
                                         text: modelData
-                                        color: "#666666"
+                                        color: Theme.textMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
@@ -273,12 +274,12 @@ PanelWindow {
                                         property bool isDay: index >= dayGrid.firstWeekday
                                         property bool isToday: isDay && dayGrid.viewingCurrentMonth && dayNum === dayGrid.todayNum
 
-                                        color: isToday ? "#eeeeee" : "transparent"
+                                        color: isToday ? Theme.text : "transparent"
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: parent.isDay ? parent.dayNum : ""
-                                            color: parent.isToday ? "#101010" : "#eeeeee"
+                                            color: parent.isToday ? Theme.background : Theme.text
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 14
                                             font.weight: parent.isToday ? Font.Bold : Font.Normal
@@ -315,7 +316,7 @@ PanelWindow {
                     Rectangle {
                         width: 1
                         height: calendarColumnLeft.implicitHeight
-                        color: "#2a2a2a"
+                        color: Theme.border
                     }
 
                     // ── Right: weather ───────────────────────────────────
@@ -326,7 +327,7 @@ PanelWindow {
                         Text {
                             visible: root.weatherLoading
                             text: "Loading\nweather..."
-                            color: "#444444"
+                            color: Theme.textGhost
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             horizontalAlignment: Text.AlignHCenter
@@ -339,7 +340,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.weatherIcon(root.weatherCode)
-                                color: "#e8ae0e"
+                                color: Theme.yellow
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 32
                             }
@@ -347,7 +348,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.weatherTemp
-                                color: "#eeeeee"
+                                color: Theme.text
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 22
                                 font.weight: Font.Bold
@@ -356,7 +357,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.weatherDesc(root.weatherCode)
-                                color: "#666666"
+                                color: Theme.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                             }
@@ -364,7 +365,7 @@ PanelWindow {
                             Rectangle {
                                 width: 80
                                 height: 1
-                                color: "#2a2a2a"
+                                color: Theme.border
                                 anchors.horizontalCenter: parent.horizontalCenter
                             }
 
@@ -373,14 +374,14 @@ PanelWindow {
                                 spacing: 6
                                 Text {
                                     text: "󰖝"
-                                    color: "#8caaee"
+                                    color: Theme.accent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     text: root.weatherWind
-                                    color: "#aaaaaa"
+                                    color: Theme.textSecondary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     anchors.verticalCenter: parent.verticalCenter
@@ -392,14 +393,14 @@ PanelWindow {
                                 spacing: 6
                                 Text {
                                     text: ""
-                                    color: "#8caaee"
+                                    color: Theme.accent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     text: root.weatherHumidity
-                                    color: "#aaaaaa"
+                                    color: Theme.textSecondary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     anchors.verticalCenter: parent.verticalCenter

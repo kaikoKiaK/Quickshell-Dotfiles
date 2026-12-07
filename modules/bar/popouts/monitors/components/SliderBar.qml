@@ -1,3 +1,4 @@
+import "../../../../theme"
 import QtQuick
 import "../../animations"
 
@@ -9,7 +10,7 @@ Item {
     property string suffix: ""
     property int value: from
     property real dragValue: -1
-    property string fillColor: "#8caaee"
+    property color fillColor: Theme.accent
     signal committed(int v)
 
     readonly property int effectiveValue: dragValue >= 0 ? Math.round(dragValue) : value
@@ -28,7 +29,7 @@ Item {
         anchors.topMargin: 30
         height: 8
         radius: 4
-        color: "#2a2a2a"
+        color: Theme.border
 
         Rectangle {
             anchors.left: parent.left
@@ -61,8 +62,8 @@ Item {
         width: 30
         height: 30
         radius: width / 2
-        color: slider.dragValue >= 0 ? "#ffffff" : "#dddddd"
-        border.color: "#101010"
+        color: slider.dragValue >= 0 ? Theme.textBright : Theme.textSoft
+        border.color: Theme.background
         border.width: 1
         y: track.y + (track.height - height) / 2
         x: track.x + (slider.effectiveValue - slider.from) / (slider.to - slider.from) * track.width - width / 2
@@ -71,7 +72,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: slider.effectiveValue + slider.suffix
-            color: "#101010"
+            color: Theme.background
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 9
             font.weight: Font.Bold
@@ -97,7 +98,7 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         text: slider.title
-        color: "#888888"
+        color: Theme.textDim
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 13
     }

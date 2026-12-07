@@ -1,3 +1,4 @@
+import "../../../../theme"
 import QtQuick
 
 QtObject {
@@ -32,11 +33,11 @@ QtObject {
         return stopColor([
             {
                 v: 0,
-                c: "#000000"
+                c: Theme.tempBlack
             },
             {
                 v: 100,
-                c: "#ffffff"
+                c: Theme.tempWhite
             }
         ], p);
     }
@@ -45,31 +46,31 @@ QtObject {
         return stopColor([
             {
                 v: 2500,
-                c: "#ff5f2e"
+                c: Theme.tempVeryWarm
             },
             {
                 v: 3000,
-                c: "#ff9a4d"
+                c: Theme.tempWarm
             },
             {
                 v: 3500,
-                c: "#ffc47f"
+                c: Theme.tempWarmLight
             },
             {
                 v: 4200,
-                c: "#ffdca8"
+                c: Theme.tempWarmPale
             },
             {
                 v: 5000,
-                c: "#fff2e0"
+                c: Theme.tempWarmPaleAlt
             },
             {
                 v: 5500,
-                c: "#ffffff"
+                c: Theme.tempWhite
             },
             {
                 v: 6500,
-                c: "#b4ccff"
+                c: Theme.tempCool
             }
         ], k);
     }

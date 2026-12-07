@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../../theme"
 
 import Quickshell
 import Quickshell.Io
@@ -15,17 +16,17 @@ PanelWindow {
     // ── Look & feel ──────────────────────────────────────────────────
     readonly property int cardWidth: 390
     readonly property int cardHeight: Math.min(780, root.targetScreen.height - root.barHeight - 14)
-    readonly property color surface: "#101010"
-    readonly property color cardSurface: "#161616"
-    readonly property color cardBorder: "#232323"
-    readonly property color textMain: "#eeeeee"
-    readonly property color textDim: "#777777"
-    readonly property color textFaint: "#555555"
-    readonly property color textColumnHeader: "#b0b0b0"
-    readonly property color accentGreen: "#55ff99"
-    readonly property color accentBlue: "#84bfed"
-    readonly property color accentOrange: "#ffaa55"
-    readonly property color accentRed: "#ff5555"
+    readonly property color surface: Theme.background
+    readonly property color cardSurface: Theme.surface
+    readonly property color cardBorder: Theme.borderSubtle
+    readonly property color textMain: Theme.text
+    readonly property color textDim: Theme.textDisabled
+    readonly property color textFaint: Theme.textFaint
+    readonly property color textColumnHeader: Theme.columnHeader
+    readonly property color accentGreen: Theme.success
+    readonly property color accentBlue: Theme.blueSoft
+    readonly property color accentOrange: Theme.warning
+    readonly property color accentRed: Theme.error
 
     // ── Layout constants shared by the grouped process rows ──────────
     readonly property int rowPad: 10
@@ -236,7 +237,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: "#242424"
+            color: Theme.surfaceActive
         }
 
         Rectangle {
@@ -271,7 +272,7 @@ PanelWindow {
                     width: (usageBar.width - (usageBar.segments - 1) * usageBar.gap) / usageBar.segments
                     height: usageBar.height
                     radius: 1
-                    color: ((index + 0.5) / usageBar.segments) * 100 <= usageBar.value ? usageBar.fillColor : "#242424"
+                    color: ((index + 0.5) / usageBar.segments) * 100 <= usageBar.value ? usageBar.fillColor : Theme.surfaceActive
                 }
             }
         }
@@ -360,7 +361,7 @@ PanelWindow {
         x: Math.round(Math.max(10, Math.min(root.targetScreen.width - root.cardWidth - 10, root.cpuMemoryWidget.x + root.cpuMemoryWidget.width / 2 - root.cardWidth / 2)))
         radius: 8
         color: root.surface
-        border.color: "#2a2a2a"
+        border.color: Theme.border
         border.width: 1
         clip: true
         transformOrigin: Item.Top
@@ -413,7 +414,7 @@ PanelWindow {
                     titleMeta: root.diskPercent.toFixed(0) + "%"
                     value: root.diskUsed.toFixed(0) + "/" + root.diskTotal.toFixed(0) + "G"
                     percent: root.diskPercent
-                    accent: "#b9c0d4"
+                    accent: Theme.chartText
                 }
             }
 
@@ -460,13 +461,13 @@ PanelWindow {
                             width: countLabel.implicitWidth + 10
                             height: 20
                             radius: 12
-                            color: "#242424"
+                            color: Theme.surfaceActive
 
                             Text {
                                 id: countLabel
                                 anchors.centerIn: parent
                                 text: root.displayedGroupCount
-                                color: "#aaaaaa"
+                                color: Theme.textSecondary
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -481,9 +482,9 @@ PanelWindow {
                         width: 158
                         height: 26
                         radius: 6
-                        color: "#111111"
+                        color: Theme.inputAlt
                         border.width: 1
-                        border.color: filterInput.activeFocus ? "#3a3a3a" : root.cardBorder
+                        border.color: filterInput.activeFocus ? Theme.borderStrong : root.cardBorder
 
                         Text {
                             id: searchIcon
@@ -506,7 +507,7 @@ PanelWindow {
                             height: parent.height
                             text: root.filterText
                             color: root.textMain
-                            selectionColor: "#3a5a40"
+                            selectionColor: Theme.selectionGreen
                             selectedTextColor: root.textMain
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
@@ -548,7 +549,7 @@ PanelWindow {
                     anchors.bottom: tableHeaderSeparator.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    color: "#1c1c1c"
+                    color: Theme.surfaceRaised
                 }
 
                 Item {
@@ -651,7 +652,7 @@ PanelWindow {
                                         width: parent.width - root.rowPad * 2
                                         height: 48
                                         radius: 6
-                                        color: groupHover.hovered ? "#1c1c1c" : "transparent"
+                                        color: groupHover.hovered ? Theme.surfaceRaised : "transparent"
 
                                         HoverHandler {
                                             id: groupHover
@@ -673,7 +674,7 @@ PanelWindow {
                                                 width: root.chevronWidth
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "󰅂"
-                                                color: groupHover.hovered ? "#aaaaaa" : root.textFaint
+                                                color: groupHover.hovered ? Theme.textSecondary : root.textFaint
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 13
                                                 rotation: groupDelegate.expanded ? 90 : 0
@@ -690,7 +691,7 @@ PanelWindow {
                                                 height: root.iconHeight
                                                 radius: 6
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                color: "#202020"
+                                                color: Theme.surfaceSubtle
 
                                                 Text {
                                                     anchors.centerIn: parent
@@ -798,7 +799,7 @@ PanelWindow {
                                                     height: 18
                                                     radius: 4
                                                     anchors.centerIn: parent
-                                                    color: pinHover.hovered ? "#2a2a2a" : "transparent"
+                                                    color: pinHover.hovered ? Theme.border : "transparent"
                                                     visible: groupHover.hovered || groupDelegate.pinned
 
                                                     Text {
@@ -834,7 +835,7 @@ PanelWindow {
                                             width: groupDelegate.width - root.rowPad * 2
                                             height: 42
                                             radius: 5
-                                            color: processHover.hovered ? "#1b1b1b" : "#141414"
+                                            color: processHover.hovered ? Theme.surfaceProcessHover : Theme.surfaceProcess
 
                                             HoverHandler {
                                                 id: processHover
@@ -864,7 +865,7 @@ PanelWindow {
                                                     Text {
                                                         width: parent.width
                                                         text: SystemMonitorLogic.prettyName(processRow.modelData.name)
-                                                        color: "#dddddd"
+                                                        color: Theme.textSoft
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
                                                         elide: Text.ElideRight
@@ -919,7 +920,7 @@ PanelWindow {
                                                         horizontalAlignment: Text.AlignHCenter
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: SystemMonitorLogic.formatMemory(processRow.modelData.memMb)
-                                                        color: "#cccccc"
+                                                        color: Theme.textBody
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 11
                                                     }
@@ -935,12 +936,12 @@ PanelWindow {
                                                         height: 18
                                                         radius: 4
                                                         anchors.centerIn: parent
-                                                        color: killHover.hovered ? "#3a2020" : "transparent"
+                                                        color: killHover.hovered ? Theme.dangerSurfaceAlt : "transparent"
 
                                                         Text {
                                                             anchors.centerIn: parent
                                                             text: "×"
-                                                            color: killHover.hovered ? "#ff7777" : root.textFaint
+                                                            color: killHover.hovered ? Theme.errorHover : root.textFaint
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 14
                                                             font.weight: Font.Bold
@@ -1011,7 +1012,7 @@ PanelWindow {
             anchors.fill: parent
             z: 100
             visible: root.pendingKillPid >= 0
-            color: "#b3000000"
+            color: Theme.scrim
 
             MouseArea {
                 anchors.fill: parent
@@ -1024,8 +1025,8 @@ PanelWindow {
                 height: 148
                 anchors.centerIn: parent
                 radius: 10
-                color: "#181818"
-                border.color: "#2e2e2e"
+                color: Theme.surfaceGhost
+                border.color: Theme.borderMenu
                 border.width: 1
 
                 Column {
@@ -1045,7 +1046,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: root.pendingKillName + "  ·  PID " + root.pendingKillPid
-                        color: "#bbbbbb"
+                        color: Theme.textMutedAlt
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
                         elide: Text.ElideRight
@@ -1073,14 +1074,14 @@ PanelWindow {
                             width: 78
                             height: 30
                             radius: 6
-                            color: cancelHover.hovered ? "#262626" : "#1e1e1e"
-                            border.color: "#303030"
+                            color: cancelHover.hovered ? Theme.surfaceCancel : Theme.surfaceHover
+                            border.color: Theme.borderInput
                             border.width: 1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "Cancel"
-                                color: "#cccccc"
+                                color: Theme.textBody
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
@@ -1101,14 +1102,14 @@ PanelWindow {
                             width: 78
                             height: 30
                             radius: 6
-                            color: killConfirmHover.hovered ? "#4a2020" : "#351c1c"
-                            border.color: "#6b2c2c"
+                            color: killConfirmHover.hovered ? Theme.dangerSurfaceHover : Theme.dangerSurface
+                            border.color: Theme.dangerBorder
                             border.width: 1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "Kill"
-                                color: "#ff8888"
+                                color: Theme.errorSoft
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold

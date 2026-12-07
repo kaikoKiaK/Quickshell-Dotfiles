@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../../theme"
 
 import QtQuick
 import QtQuick.Window
@@ -61,9 +62,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 8
-        color: "#101010"
+        color: Theme.background
         border.width: 1
-        border.color: "#2a2a2a"
+        border.color: Theme.border
     }
 
     HoverHandler {
@@ -202,7 +203,7 @@ Item {
             anchors.fill: parent
             anchors.margins: 1
             radius: 5
-            color: (mouseArea.containsMouse || row.expanded) && !row.isSeparator && row.isEnabled ? "#1e1e1e" : "transparent"
+            color: (mouseArea.containsMouse || row.expanded) && !row.isSeparator && row.isEnabled ? Theme.surfaceHover : "transparent"
 
             Behavior on color {
                 ColorAnimation {
@@ -219,7 +220,7 @@ Item {
             anchors.leftMargin: 6
             anchors.rightMargin: 6
             height: 1
-            color: "#2a2a2a"
+            color: Theme.border
         }
 
         Row {
@@ -242,7 +243,7 @@ Item {
                             return "";
                         return row.entry.buttonType === QsMenuButtonType.RadioButton ? "" : "";
                     }
-                    color: "#8caaee"
+                    color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 10
                 }
@@ -269,7 +270,7 @@ Item {
                 height: parent.height
                 verticalAlignment: Text.AlignVCenter
                 text: row.entry ? row.entry.text : ""
-                color: !row.isEnabled ? "#555555" : mouseArea.containsMouse ? "#ffffff" : "#dddddd"
+                color: !row.isEnabled ? Theme.textFaint : mouseArea.containsMouse ? Theme.textBright : Theme.textSoft
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
                 elide: Text.ElideRight
@@ -288,7 +289,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 visible: row.hasChildren
                 text: ""
-                color: "#666666"
+                color: Theme.textMuted
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 9
             }
