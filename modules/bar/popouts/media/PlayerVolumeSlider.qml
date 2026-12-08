@@ -59,8 +59,8 @@ Item {
 
     Rectangle {
         id: thumb
-        width: 30
-        height: 30
+        width: 32
+        height: 32
         radius: width / 2
         x: (slider.width - width) / 2
         y: track.y + (1 - slider.ratio) * track.height - height / 2
@@ -71,10 +71,10 @@ Item {
 
         Text {
             anchors.centerIn: parent
-            text: Math.round(slider.ratio * 100) + "%"
+            text: Math.round(slider.ratio * 100)
             color: Theme.background
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 9
+            font.pixelSize: 12
             font.weight: Font.Bold
         }
 

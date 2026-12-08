@@ -7,7 +7,6 @@ Item {
     required property string title
     required property int from
     required property int to
-    property string suffix: ""
     property int value: from
     property real dragValue: -1
     property color fillColor: Theme.accent
@@ -59,8 +58,8 @@ Item {
 
     Rectangle {
         id: thumb
-        width: 30
-        height: 30
+        width: 36
+        height: 36
         radius: width / 2
         color: slider.dragValue >= 0 ? Theme.textBright : Theme.textSoft
         border.color: Theme.background
@@ -71,10 +70,10 @@ Item {
 
         Text {
             anchors.centerIn: parent
-            text: slider.effectiveValue + slider.suffix
+            text: slider.effectiveValue
             color: Theme.background
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 9
+            font.pixelSize: 12
             font.weight: Font.Bold
         }
 

@@ -401,13 +401,80 @@ PanelWindow {
                             }
 
                             Rectangle {
+                                id: seekFill
                                 width: root.audioWidget.mediaDuration > 0 ? parent.width * (root.audioWidget.mediaPosition / root.audioWidget.mediaDuration) : 0
                                 height: parent.height
                                 radius: parent.radius
                                 color: Theme.accent
+                                clip: true
                                 Behavior on width {
                                     Anim {
                                         type: Anim.DefaultEffects
+                                    }
+                                }
+
+                                // Continuously shifting gradient across the
+                                // played portion while the track is playing.
+                                Canvas {
+                                    id: flowGradient
+                                    property real phase: 0
+                                    readonly property real tile: 220
+
+                                    anchors.fill: parent
+                                    visible: opacity > 0
+                                    opacity: root.audioWidget.isPlaying && root.visible ? 1 : 0
+                                    antialiasing: true
+                                    renderStrategy: Canvas.Immediate
+
+                                    onPhaseChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onHeightChanged: requestPaint()
+
+                                    Behavior on opacity {
+                                        Anim {
+                                            type: Anim.FastEffects
+                                        }
+                                    }
+
+                                    NumberAnimation on phase {
+                                        running: root.audioWidget.isPlaying && root.visible && !root.audioWidget.mediaIsLivestream && seekFill.width > 0
+                                        from: 0
+                                        to: 1
+                                        duration: 2200
+                                        loops: Animation.Infinite
+                                        easing.type: Easing.Linear
+                                    }
+
+                                    function cssColor(c) {
+                                        return "rgba(" + Math.round(c.r * 255) + ", " + Math.round(c.g * 255) + ", " + Math.round(c.b * 255) + ", " + c.a + ")";
+                                    }
+
+                                    onPaint: {
+                                        const ctx = getContext("2d");
+                                        ctx.reset();
+                                        ctx.clearRect(0, 0, width, height);
+
+                                        // Follow the fill's rounded outline so the
+                                        // gradient doesn't colour the cut-off corners.
+                                        const r = Math.min(seekFill.radius, width / 2, height / 2);
+                                        ctx.beginPath();
+                                        ctx.roundedRect(0, 0, width, height, r, r);
+                                        ctx.clip();
+
+                                        // Tile a gradient that starts and ends on the
+                                        // same colour. Shifting by one tile per cycle
+                                        // makes the loop seamless.
+                                        const shift = (phase * tile) % tile;
+                                        for (let x = -tile + shift; x < width + tile; x += tile) {
+                                            const grad = ctx.createLinearGradient(x, 0, x + tile, 0);
+                                            grad.addColorStop(0.0, flowGradient.cssColor(Theme.accent));
+                                            grad.addColorStop(0.25, flowGradient.cssColor(Theme.blueSoft));
+                                            grad.addColorStop(0.5, flowGradient.cssColor(Theme.mauve));
+                                            grad.addColorStop(0.75, flowGradient.cssColor(Theme.accentAlt));
+                                            grad.addColorStop(1.0, flowGradient.cssColor(Theme.accent));
+                                            ctx.fillStyle = grad;
+                                            ctx.fillRect(x, 0, tile + 1, height);
+                                        }
                                     }
                                 }
                             }

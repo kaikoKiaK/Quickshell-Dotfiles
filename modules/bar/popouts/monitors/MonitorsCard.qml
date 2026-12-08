@@ -183,7 +183,6 @@ Rectangle {
             title: "Brightness (all monitors)"
             from: 0
             to: 100
-            suffix: "%"
             value: card.controller.brightness
             fillColor: colors.brightnessColor(brightnessSlider.effectiveValue)
             enabled: card.controller.monitors.length > 0
@@ -198,7 +197,6 @@ Rectangle {
             title: "Temperature (all monitors)"
             from: 2500
             to: 6500
-            suffix: "K"
             value: card.controller.temperature
             fillColor: colors.tempColor(temperatureSlider.effectiveValue)
             onCommitted: function (v) {
@@ -211,7 +209,6 @@ Rectangle {
             title: "Volume (all monitors)"
             from: 0
             to: 100
-            suffix: "%"
             value: card.controller.volume
             fillColor: Theme.green
             enabled: card.controller.monitors.length > 0

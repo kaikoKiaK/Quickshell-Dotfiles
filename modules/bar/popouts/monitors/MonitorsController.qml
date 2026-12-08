@@ -144,10 +144,23 @@ Scope {
         controller.selectedMonitor = index;
     }
 
+    function playBrightnessEdgeSound(value) {
+        if (value === 0) {
+            cricketSound.running = false;
+            Qt.callLater(() => cricketSound.running = true);
+        } else if (value === 100) {
+            birdSound.running = false;
+            Qt.callLater(() => birdSound.running = true);
+        }
+    }
+
     function commitBrightness(value) {
+        const previous = controller.brightness;
         controller.brightness = value;
         controller.holdPolling();
         brightnessDebounce.restart();
+        if (value !== previous)
+            controller.playBrightnessEdgeSound(value);
     }
 
     function commitVolume(value) {
@@ -509,6 +522,17 @@ Scope {
             if (!isNaN(value))
                 controller.temperature = Math.max(2500, Math.min(6500, value));
         }
+    }
+
+    // Small ambience cues when the brightness slider reaches either extreme.
+    Process {
+        id: cricketSound
+        command: ["paplay", Quickshell.shellPath("modules/bar/sources/sounds/crickets.wav")]
+    }
+
+    Process {
+        id: birdSound
+        command: ["paplay", Quickshell.shellPath("modules/bar/sources/sounds/birds.wav")]
     }
 
     // Debounce slider commits so a drag doesn't spawn a process per pixel.

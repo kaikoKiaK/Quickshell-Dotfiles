@@ -251,8 +251,8 @@ Item {
                         id: lockIcon
                         anchors.centerIn: parent
                         visible: btn.modelData.label === "lock"
-                        width: 20
-                        height: 20
+                        width: 22
+                        height: 22
                         antialiasing: true
                         renderStrategy: Canvas.Immediate
 
