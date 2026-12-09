@@ -42,7 +42,7 @@ Item {
         return widest;
     }
 
-    implicitWidth: Math.max(200, Math.min(contentWidth + 12, 380))
+    implicitWidth: Math.max(200, Math.min(contentWidth + 12, 460))
     implicitHeight: Math.min(column.implicitHeight + 12, maxHeight)
     width: implicitWidth
     height: implicitHeight
@@ -183,11 +183,29 @@ Item {
         readonly property bool rowHovered: mouseArea.containsMouse
         readonly property bool expanded: root.activeRow === row
 
+        readonly property string entryText: entry ? (entry.text || "") : ""
+
+        // Some indicators (notably Solaar) append the device's battery state
+        // to its menu label, e.g. "MX Master 3: Battery: 75% (discharging)".
+        // Split that tail off so it can be rendered as its own badge instead
+        // of being cut away by the title's elision.
+        readonly property var batteryMatch: entryText.match(/^(.*?)(?:[:\s]+)(\d{1,3}\s*%(?:\s*\([^)]*\))?)\s*$/)
+        readonly property string titleText: batteryMatch ? batteryMatch[1].replace(/[:\s]+$/, "") : entryText
+        readonly property string batteryText: batteryMatch ? batteryMatch[2] : ""
+
         TextMetrics {
             id: textMetrics
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 13
-            text: row.entry ? row.entry.text : ""
+            text: row.titleText
+        }
+
+        TextMetrics {
+            id: batteryMetrics
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            text: row.batteryText
         }
 
         implicitHeight: isSeparator ? 9 : 28
@@ -269,7 +287,7 @@ Item {
                 width: Math.min(textMetrics.advanceWidth, 240)
                 height: parent.height
                 verticalAlignment: Text.AlignVCenter
-                text: row.entry ? row.entry.text : ""
+                text: row.titleText
                 color: !row.isEnabled ? Theme.textFaint : mouseArea.containsMouse ? Theme.textBright : Theme.textSoft
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
@@ -281,6 +299,18 @@ Item {
                         duration: 120
                     }
                 }
+            }
+
+            Text {
+                width: row.batteryText !== "" ? batteryMetrics.advanceWidth : 0
+                height: parent.height
+                verticalAlignment: Text.AlignVCenter
+                visible: row.batteryText !== ""
+                text: row.batteryText
+                color: row.isEnabled ? Theme.accent : Theme.textFaint
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
             }
 
             Text {
