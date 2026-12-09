@@ -19,6 +19,7 @@ ShellRoot {
     id: shellRoot
 
     property bool launcherOpen: false
+    property bool wallpaperPickerOpen: false
 
     IpcHandler {
         target: "toggleLauncher"
@@ -28,9 +29,18 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "randomWallpaper"
+        target: "wallpaperPicker"
         function handle() {
-            WallpaperManager.random();
+            shellRoot.wallpaperPickerOpen = !shellRoot.wallpaperPickerOpen;
+        }
+        function toggle() {
+            handle();
+        }
+        function open() {
+            shellRoot.wallpaperPickerOpen = true;
+        }
+        function close() {
+            shellRoot.wallpaperPickerOpen = false;
         }
     }
 
@@ -114,6 +124,12 @@ ShellRoot {
 
             WallpaperChanger {
                 targetScreen: screenRoot.modelData
+            }
+
+            WallpaperPicker {
+                targetScreen: screenRoot.modelData
+                pickerVisible: shellRoot.wallpaperPickerOpen && (screenRoot.modelData.name === Hyprland.focusedMonitor?.name)
+                onCloseRequested: shellRoot.wallpaperPickerOpen = false
             }
 
             Bar {

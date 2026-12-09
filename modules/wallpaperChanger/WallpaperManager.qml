@@ -56,6 +56,12 @@ Singleton {
         currentIndex = Math.floor(Math.random() * wallpapers.length);
     }
 
+    function select(index) {
+        if (index < 0 || index >= wallpapers.length)
+            return;
+        currentIndex = index;
+    }
+
     // Auto-rotate every 30 minutes
     Timer {
         interval: 1800000

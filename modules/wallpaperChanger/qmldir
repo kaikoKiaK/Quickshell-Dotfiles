@@ -1,3 +1,4 @@
 module wallpaperChanger
 singleton WallpaperManager 1.0 WallpaperManager.qml
 WallpaperChanger 1.0 WallpaperChanger.qml
+WallpaperPicker 1.0 WallpaperPicker.qml

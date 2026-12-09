@@ -37,7 +37,7 @@ local function exec_description(cmd)
 
     if cmd:find("toggleLauncher", 1, true) then return "Open application launcher" end
     if cmd:find("activateLockscreen", 1, true) then return "Lock screen" end
-    if cmd:find("randomWallpaper", 1, true) then return "Change wallpaper" end
+    if cmd:find("wallpaperPicker", 1, true) then return "Open wallpaper picker" end
     if cmd:find("hyprshot", 1, true) and cmd:find("tesseract", 1, true) then
         return "Screenshot region to clipboard (OCR)"
     end
