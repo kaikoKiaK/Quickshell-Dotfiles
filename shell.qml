@@ -11,6 +11,7 @@ import "modules/bar/popouts/media"
 import "modules/bar/popouts/monitors"
 import "modules/bar/popouts/systemmonitor"
 import "modules/launcher/"
+import "modules/settings"
 import "modules/wallpaperChanger"
 import "modules/lockscreen"
 import "modules/notification"
@@ -19,12 +20,26 @@ ShellRoot {
     id: shellRoot
 
     property bool launcherOpen: false
+    property bool settingsOpen: false
     property bool wallpaperPickerOpen: false
 
     IpcHandler {
         target: "toggleLauncher"
         function launch() {
             shellRoot.launcherOpen = !shellRoot.launcherOpen;
+        }
+    }
+
+    IpcHandler {
+        target: "settings"
+        function toggle() {
+            shellRoot.settingsOpen = !shellRoot.settingsOpen;
+        }
+        function open() {
+            shellRoot.settingsOpen = true;
+        }
+        function close() {
+            shellRoot.settingsOpen = false;
         }
     }
 
@@ -180,6 +195,17 @@ ShellRoot {
                 onCloseRequested: {
                     shellRoot.launcherOpen = false;
                 }
+
+                onCommandRequested: commandId => {
+                    if (commandId === "open-settings")
+                        shellRoot.settingsOpen = true;
+                }
+            }
+
+            SettingsWindow {
+                targetScreen: screenRoot.modelData
+                settingsVisible: shellRoot.settingsOpen && (screenRoot.modelData.name === Hyprland.focusedMonitor.name)
+                onCloseRequested: shellRoot.settingsOpen = false
             }
         }
     }
