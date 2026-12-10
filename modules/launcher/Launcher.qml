@@ -17,6 +17,7 @@ PanelWindow {
     property bool launcherVisible: false
     property bool showKeybinds: false
     signal closeRequested
+    signal commandRequested(string commandId)
 
     // ── Window setup ────────────────────────────────────────────────────────
     screen: targetScreen
@@ -40,6 +41,10 @@ PanelWindow {
     property string emojiQuery: root.emojiMode ? searchField.text.slice(1).trim() : ""
     property var emojiData: []
 
+    // `>query` switches the launcher into command palette mode.
+    property bool commandMode: searchField.text.startsWith(">")
+    property string commandQuery: root.commandMode ? searchField.text.slice(1).trim() : ""
+
     property var filteredApps: Logic.filteredApps(DesktopEntries.applications.values, searchField.text.toLowerCase().trim())
 
     // ── File search results (populated asynchronously by fileSearchProcess) ─
@@ -48,7 +53,9 @@ PanelWindow {
     // ── Combined results shown in the list (apps first, then matching files)
     property var combinedResults: root.emojiMode
         ? Logic.emojiResults(root.emojiData, root.emojiQuery)
-        : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
+        : root.commandMode
+            ? Logic.commandResults(root.commandQuery)
+            : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
 
     // Emoji dataset (vendored from the Unicode list shipped with noctalia, MIT).
     FileView {
@@ -107,6 +114,14 @@ PanelWindow {
     }
 
     function launchSelected() {
+        const entry = root.combinedResults[root.selectedIndex];
+        if (entry && entry.kind === "command") {
+            // Command palette entries are dispatched to shell.qml, which owns
+            // the windows and state the commands operate on.
+            root.close();
+            root.commandRequested(entry.id);
+            return;
+        }
         Logic.launchSelected(root.combinedResults, root.selectedIndex);
         root.close();
     }
@@ -231,7 +246,8 @@ PanelWindow {
                 Text {
                     id: searchIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "\uf002" // Nerd Font magnifying glass
+                    // Terminal glyph signals command palette mode
+                    text: root.commandMode ? "\uf120" : "\uf002"
                     color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
@@ -251,7 +267,7 @@ PanelWindow {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: root.showKeybinds ? "Search keybinds..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
+                        text: root.showKeybinds ? "Search keybinds..." : root.commandMode ? "Search commands..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
                         color: Theme.textGhost
                         font: searchField.font
                         visible: searchField.text === ""
@@ -265,7 +281,7 @@ PanelWindow {
                             root.fileResults = [];
                             return;
                         }
-                        if (searchField.text.startsWith(":")) {
+                        if (searchField.text.startsWith(":") || searchField.text.startsWith(">")) {
                             fileSearchDebounce.stop();
                             fileSearchProcess.running = false;
                             root.fileResults = [];
@@ -285,7 +301,7 @@ PanelWindow {
                         if (event.key === Qt.Key_Escape) {
                             if (root.showKeybinds)
                                 root.toggleKeybinds();
-                            else if (root.emojiMode)
+                            else if (root.emojiMode || root.commandMode)
                                 searchField.text = "";
                             else
                                 root.close();
@@ -470,7 +486,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: root.combinedResults.length === 0
-                            text: root.emojiMode ? "No emojis found" : "No results"
+                            text: root.commandMode ? "No commands found" : root.emojiMode ? "No emojis found" : "No results"
                             color: Theme.textGhost
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 14
@@ -492,6 +508,8 @@ PanelWindow {
                                         return fileComponent;
                                     if (delegateRoot.modelData.kind === "emoji")
                                         return emojiComponent;
+                                    if (delegateRoot.modelData.kind === "command")
+                                        return commandComponent;
                                     return calcComponent;
                                 }
                             }
@@ -545,6 +563,22 @@ PanelWindow {
                                     emoji: delegateRoot.modelData.emoji
                                     emojiName: delegateRoot.modelData.name
                                     category: delegateRoot.modelData.category
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width - 12
+
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: commandComponent
+                                CommandEntry {
+                                    commandName: delegateRoot.modelData.name
+                                    commandDescription: delegateRoot.modelData.description
+                                    commandCategory: delegateRoot.modelData.category
+                                    commandGlyph: delegateRoot.modelData.glyph
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
                                     width: listView.width - 12

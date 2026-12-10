@@ -117,6 +117,40 @@ function emojiResults(emojis, query) {
   })
 }
 
+// Static command palette entries. Commands handled in shell.qml are live;
+// the remaining ones are examples until their actions are implemented.
+var commandExamples = [
+  { id: "lock-screen", name: "Lock Screen", description: "Lock the current session", category: "Session", glyph: "󰌾" },
+  { id: "take-screenshot", name: "Take Screenshot", description: "Capture a region of the screen", category: "Utilities", glyph: "󰹑" },
+  { id: "change-wallpaper", name: "Change Wallpaper", description: "Open the wallpaper picker", category: "Appearance", glyph: "󰸉" },
+  { id: "toggle-theme", name: "Toggle Theme", description: "Switch between dark and light", category: "Appearance", glyph: "󰔎" },
+  { id: "open-settings", name: "Open Settings", description: "Open system and Hyprland settings", category: "System", glyph: "󰒓" },
+  { id: "system-monitor", name: "Open System Monitor", description: "View CPU, memory and processes", category: "System", glyph: "󰍹" },
+  { id: "open-calendar", name: "Open Calendar", description: "Show the calendar popout", category: "Widgets", glyph: "󰃭" },
+  { id: "show-keybinds", name: "Show Keybinds", description: "Browse the available keybinds", category: "Help", glyph: "󰌌" },
+  { id: "toggle-ai-chat", name: "Toggle AI Chat", description: "Open or hide the AI assistant", category: "Assistant", glyph: "󰚩" },
+  { id: "power-menu", name: "Power Menu", description: "Log out, restart or shut down", category: "Session", glyph: "󰐥" }
+]
+
+function commandResults(query) {
+  var q = (query || "").toLowerCase()
+  var matches = commandExamples.filter(function (c) {
+    if (q === "")
+      return true
+    return c.name.toLowerCase().indexOf(q) >= 0 || c.description.toLowerCase().indexOf(q) >= 0 || c.category.toLowerCase().indexOf(q) >= 0
+  })
+  return matches.map(function (c) {
+    return {
+      kind: "command",
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      category: c.category,
+      glyph: c.glyph
+    }
+  })
+}
+
 function runFileSearch(query, fileSearchProcess) {
   if (query.length < 2) {
     return
