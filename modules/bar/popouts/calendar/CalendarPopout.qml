@@ -233,7 +233,9 @@ PanelWindow {
 
                             Grid {
                                 columns: 7
-                                spacing: 2
+                                // Match the day grid spacing so the weekday
+                                // labels line up with their column.
+                                spacing: 3
 
                                 Repeater {
                                     model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
@@ -264,20 +266,64 @@ PanelWindow {
 
                                 Repeater {
                                     model: dayGrid.totalCells
-                                    delegate: Rectangle {
+                                    delegate: Item {
                                         required property int index
                                         width: 34
                                         height: 28
-                                        radius: 4
 
                                         property int dayNum: index - dayGrid.firstWeekday + 1
                                         property bool isDay: index >= dayGrid.firstWeekday
                                         property bool isToday: isDay && dayGrid.viewingCurrentMonth && dayNum === dayGrid.todayNum
 
-                                        color: isToday ? Theme.text : "transparent"
+                                        // Scalloped seal badge marking the current day
+                                        Canvas {
+                                            id: todayBadge
+                                            anchors.centerIn: parent
+                                            width: 27
+                                            height: 27
+                                            visible: parent.isToday
+                                            antialiasing: true
+                                            renderStrategy: Canvas.Immediate
+
+                                            onVisibleChanged: if (visible)
+                                                requestPaint()
+
+                                            onPaint: {
+                                                const ctx = getContext("2d");
+                                                ctx.reset();
+                                                ctx.clearRect(0, 0, width, height);
+
+                                                const cx = width / 2;
+                                                const cy = height / 2;
+                                                const lobes = 8;
+                                                const maxRadius = width / 2 - 1;
+                                                // Gentle radial wave: smaller amplitude
+                                                // keeps the badge soft and nearly round.
+                                                const wave = 0.07;
+                                                const steps = 180;
+
+                                                ctx.beginPath();
+                                                for (let i = 0; i <= steps; i++) {
+                                                    const a = (i / steps) * Math.PI * 2;
+                                                    const r = maxRadius * (1 - wave + wave * Math.cos(lobes * a));
+                                                    const x = cx + r * Math.cos(a);
+                                                    const y = cy + r * Math.sin(a);
+                                                    if (i === 0)
+                                                        ctx.moveTo(x, y);
+                                                    else
+                                                        ctx.lineTo(x, y);
+                                                }
+                                                ctx.closePath();
+                                                ctx.fillStyle = Theme.textBright;
+                                                ctx.fill();
+                                            }
+                                        }
 
                                         Text {
                                             anchors.centerIn: parent
+                                            // Digits sit slightly above the font-box
+                                            // centre; nudge them down to centre the ink.
+                                            anchors.verticalCenterOffset: parent.isToday ? 0.5 : 0
                                             text: parent.isDay ? parent.dayNum : ""
                                             color: parent.isToday ? Theme.background : Theme.text
                                             font.family: "JetBrainsMono Nerd Font"
