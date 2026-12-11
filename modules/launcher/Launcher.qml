@@ -45,17 +45,18 @@ PanelWindow {
     property bool commandMode: searchField.text.startsWith(">")
     property string commandQuery: root.commandMode ? searchField.text.slice(1).trim() : ""
 
+    // Opened by the "Switch Color Scheme" command. Lists the available palettes
+    // with a preview of the colours each one uses.
+    property bool schemeMode: false
+    property string schemeQuery: root.schemeMode ? searchField.text.trim() : ""
+
     property var filteredApps: Logic.filteredApps(DesktopEntries.applications.values, searchField.text.toLowerCase().trim())
 
     // ── File search results (populated asynchronously by fileSearchProcess) ─
     property var fileResults: []
 
     // ── Combined results shown in the list (apps first, then matching files)
-    property var combinedResults: root.emojiMode
-        ? Logic.emojiResults(root.emojiData, root.emojiQuery)
-        : root.commandMode
-            ? Logic.commandResults(root.commandQuery)
-            : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
+    property var combinedResults: root.schemeMode ? Logic.schemeResults(Theme.schemeInfo, root.schemeQuery, Theme.scheme) : root.emojiMode ? Logic.emojiResults(root.emojiData, root.emojiQuery) : root.commandMode ? Logic.commandResults(root.commandQuery) : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
 
     // Emoji dataset (vendored from the Unicode list shipped with noctalia, MIT).
     FileView {
@@ -107,17 +108,29 @@ PanelWindow {
             root.selectedIndex = 0;
             root.fileResults = [];
             root.showKeybinds = false;
+            root.schemeMode = false;
             searchField.forceActiveFocus();
         } else {
             fileSearchProcess.running = false;
+            root.schemeMode = false;
         }
     }
 
     function launchSelected() {
         const entry = root.combinedResults[root.selectedIndex];
+        if (entry && entry.kind === "scheme") {
+            Theme.setScheme(entry.id);
+            root.close();
+            return;
+        }
         if (entry && entry.kind === "command") {
-            // Command palette entries are dispatched to shell.qml, which owns
-            // the windows and state the commands operate on.
+            // The scheme picker lives inside the launcher, so handle it here.
+            if (entry.id === "switch-color-scheme") {
+                root.enterSchemeMode();
+                return;
+            }
+            // Other command palette entries are dispatched to shell.qml, which
+            // owns the windows and state the commands operate on.
             root.close();
             root.commandRequested(entry.id);
             return;
@@ -126,8 +139,26 @@ PanelWindow {
         root.close();
     }
 
+    function enterSchemeMode() {
+        root.showKeybinds = false;
+        root.fileResults = [];
+        fileSearchProcess.running = false;
+        root.schemeMode = true;
+        searchField.text = "";
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
+    function exitSchemeMode() {
+        root.schemeMode = false;
+        searchField.text = "";
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
     function toggleKeybinds() {
         root.showKeybinds = !root.showKeybinds;
+        root.schemeMode = false;
         searchField.text = "";
         root.selectedIndex = 0;
         root.fileResults = [];
@@ -139,6 +170,7 @@ PanelWindow {
 
     function toggleEmoji() {
         root.showKeybinds = false;
+        root.schemeMode = false;
         root.fileResults = [];
         fileSearchProcess.running = false;
         if (root.emojiMode) {
@@ -154,6 +186,7 @@ PanelWindow {
     // Open directly in emoji mode (used by the `emoji` IPC target).
     function openEmoji(query) {
         root.showKeybinds = false;
+        root.schemeMode = false;
         root.fileResults = [];
         fileSearchProcess.running = false;
         searchField.text = ":" + (query !== undefined && query !== null ? String(query) : "");
@@ -167,12 +200,14 @@ PanelWindow {
         root.selectedIndex = 0;
         root.fileResults = [];
         root.showKeybinds = false;
+        root.schemeMode = false;
         fileSearchProcess.running = false;
         root.closeRequested();
     }
 
     // ── Overlay backdrop ─────────────────────────────────────────────────
     Rectangle {
+        id: backdrop
         anchors.fill: parent
         color: Theme.black
         opacity: root.launcherVisible ? 0.55 : 0
@@ -183,8 +218,17 @@ PanelWindow {
             }
         }
 
+        // Taps on child items can still reach this handler, so only dismiss
+        // when the tap is actually outside the panel.
         TapHandler {
-            onTapped: root.close()
+            onTapped: eventPoint => {
+                const panelPos = backdrop.mapFromItem(panel, 0, 0);
+                const x = eventPoint.position.x;
+                const y = eventPoint.position.y;
+                const inside = x >= panelPos.x && y >= panelPos.y && x <= panelPos.x + panel.width && y <= panelPos.y + panel.height;
+                if (!inside)
+                    root.close();
+            }
         }
     }
 
@@ -231,6 +275,9 @@ PanelWindow {
             opacity: 0.25
         }
 
+        // Consume clicks on the panel so they don't reach the backdrop.
+        TapHandler {}
+
         Column {
             id: column
             anchors.fill: parent
@@ -246,8 +293,9 @@ PanelWindow {
                 Text {
                     id: searchIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    // Terminal glyph signals command palette mode
-                    text: root.commandMode ? "\uf120" : "\uf002"
+                    // Terminal glyph signals command palette mode, palette
+                    // glyph signals the color scheme picker.
+                    text: root.schemeMode ? "󰏘" : root.commandMode ? "\uf120" : "\uf002"
                     color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
@@ -267,7 +315,7 @@ PanelWindow {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: root.showKeybinds ? "Search keybinds..." : root.commandMode ? "Search commands..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
+                        text: root.schemeMode ? "Search color schemes..." : root.showKeybinds ? "Search keybinds..." : root.commandMode ? "Search commands..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
                         color: Theme.textGhost
                         font: searchField.font
                         visible: searchField.text === ""
@@ -275,7 +323,7 @@ PanelWindow {
 
                     onTextChanged: {
                         root.selectedIndex = 0;
-                        if (root.showKeybinds) {
+                        if (root.showKeybinds || root.schemeMode) {
                             fileSearchDebounce.stop();
                             fileSearchProcess.running = false;
                             root.fileResults = [];
@@ -301,6 +349,8 @@ PanelWindow {
                         if (event.key === Qt.Key_Escape) {
                             if (root.showKeybinds)
                                 root.toggleKeybinds();
+                            else if (root.schemeMode)
+                                root.exitSchemeMode();
                             else if (root.emojiMode || root.commandMode)
                                 searchField.text = "";
                             else
@@ -426,7 +476,11 @@ PanelWindow {
                         id: listView
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: Math.min(5 * 44 + 4 * 2 + 8 + 4, contentHeight + topMargin + bottomMargin)
+                        height: {
+                            const rows = root.schemeMode ? 6 : 5;
+                            const rowHeight = root.schemeMode ? 52 : 44;
+                            return Math.min(rows * rowHeight + (rows - 1) * 2 + 8 + 4, contentHeight + topMargin + bottomMargin);
+                        }
                         clip: true
                         model: root.combinedResults
                         spacing: 2
@@ -486,7 +540,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: root.combinedResults.length === 0
-                            text: root.commandMode ? "No commands found" : root.emojiMode ? "No emojis found" : "No results"
+                            text: root.schemeMode ? "No color schemes found" : root.commandMode ? "No commands found" : root.emojiMode ? "No emojis found" : "No results"
                             color: Theme.textGhost
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 14
@@ -497,7 +551,7 @@ PanelWindow {
                             required property var modelData
                             required property int index
                             width: listView.width - 12
-                            height: modelData.kind === "file" ? 46 : 44
+                            height: modelData.kind === "scheme" ? 52 : modelData.kind === "file" ? 46 : 44
 
                             Loader {
                                 anchors.fill: parent
@@ -510,6 +564,8 @@ PanelWindow {
                                         return emojiComponent;
                                     if (delegateRoot.modelData.kind === "command")
                                         return commandComponent;
+                                    if (delegateRoot.modelData.kind === "scheme")
+                                        return schemeComponent;
                                     return calcComponent;
                                 }
                             }
@@ -579,6 +635,23 @@ PanelWindow {
                                     commandDescription: delegateRoot.modelData.description
                                     commandCategory: delegateRoot.modelData.category
                                     commandGlyph: delegateRoot.modelData.glyph
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width - 12
+
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: schemeComponent
+                                SchemeEntry {
+                                    schemeId: delegateRoot.modelData.id
+                                    schemeName: delegateRoot.modelData.name
+                                    schemeDescription: delegateRoot.modelData.description
+                                    schemeColors: delegateRoot.modelData.colors
+                                    isCurrent: delegateRoot.modelData.isCurrent
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
                                     width: listView.width - 12
