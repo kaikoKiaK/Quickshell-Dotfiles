@@ -124,7 +124,7 @@ var commandExamples = [
   {
     id: "toggle-theme",
     name: "Toggle Theme",
-    description: "Switch between dark and light",
+    description: "Switch the current scheme between dark and light",
     category: "Appearance",
     glyph: "󰔎",
   },

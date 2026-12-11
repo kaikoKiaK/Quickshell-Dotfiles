@@ -95,7 +95,7 @@ ShellRoot {
     IpcHandler {
         target: "emoji"
         function open() {
-            search("")
+            search("");
         }
         function search(query: string) {
             shellRoot.launcherOpen = true;

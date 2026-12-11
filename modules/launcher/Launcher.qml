@@ -124,6 +124,12 @@ PanelWindow {
             return;
         }
         if (entry && entry.kind === "command") {
+            // Commands owned by the theme singleton are handled locally.
+            if (entry.id === "toggle-theme") {
+                Theme.toggleMode();
+                root.close();
+                return;
+            }
             // The scheme picker lives inside the launcher, so handle it here.
             if (entry.id === "switch-color-scheme") {
                 root.enterSchemeMode();
