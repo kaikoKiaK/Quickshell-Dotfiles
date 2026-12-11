@@ -36,18 +36,17 @@ PanelWindow {
     // ── Filtered app list ─────────────────────────────────────────────────
     property int selectedIndex: 0
 
-    // `:query` switches the launcher into emoji mode.
-    property bool emojiMode: searchField.text.startsWith(":")
-    property string emojiQuery: root.emojiMode ? searchField.text.slice(1).trim() : ""
-    property var emojiData: []
-
-    // `>query` switches the launcher into command palette mode.
-    property bool commandMode: searchField.text.startsWith(">")
-    property string commandQuery: root.commandMode ? searchField.text.slice(1).trim() : ""
-
     // Opened by the "Switch Color Scheme" command. Lists the available palettes
     // with a preview of the colours each one uses.
     property bool schemeMode: false
+
+    // `:query` is emoji mode, `>query` is command palette mode.
+    readonly property string inputMode: Logic.inputMode(searchField.text, root.schemeMode)
+    property bool emojiMode: root.inputMode === "emoji"
+    property string emojiQuery: root.emojiMode ? searchField.text.slice(1).trim() : ""
+    property var emojiData: []
+    property bool commandMode: root.inputMode === "command"
+    property string commandQuery: root.commandMode ? searchField.text.slice(1).trim() : ""
     property string schemeQuery: root.schemeMode ? searchField.text.trim() : ""
 
     property var filteredApps: Logic.filteredApps(DesktopEntries.applications.values, searchField.text.toLowerCase().trim())
@@ -56,7 +55,20 @@ PanelWindow {
     property var fileResults: []
 
     // ── Combined results shown in the list (apps first, then matching files)
-    property var combinedResults: root.schemeMode ? Logic.schemeResults(Theme.schemeInfo, root.schemeQuery, Theme.scheme) : root.emojiMode ? Logic.emojiResults(root.emojiData, root.emojiQuery) : root.commandMode ? Logic.commandResults(root.commandQuery) : Logic.combinedResults(root.filteredApps, root.fileResults, searchField.text.trim())
+    property var combinedResults: Logic.resultsForMode({
+        schemeMode: root.schemeMode,
+        schemeInfo: Theme.schemeInfo,
+        schemeQuery: root.schemeQuery,
+        currentScheme: Theme.scheme,
+        emojiMode: root.emojiMode,
+        emojiData: root.emojiData,
+        emojiQuery: root.emojiQuery,
+        commandMode: root.commandMode,
+        commandQuery: root.commandQuery,
+        apps: root.filteredApps,
+        files: root.fileResults,
+        query: searchField.text.trim()
+    })
 
     // Emoji dataset (vendored from the Unicode list shipped with noctalia, MIT).
     FileView {
@@ -117,32 +129,23 @@ PanelWindow {
     }
 
     function launchSelected() {
-        const entry = root.combinedResults[root.selectedIndex];
-        if (entry && entry.kind === "scheme") {
-            Theme.setScheme(entry.id);
+        const action = Logic.actionForEntry(root.combinedResults[root.selectedIndex]);
+        if (action.type === "set-scheme") {
+            Theme.setScheme(action.id);
             root.close();
-            return;
-        }
-        if (entry && entry.kind === "command") {
-            // Commands owned by the theme singleton are handled locally.
-            if (entry.id === "toggle-theme") {
-                Theme.toggleMode();
-                root.close();
-                return;
-            }
-            // The scheme picker lives inside the launcher, so handle it here.
-            if (entry.id === "switch-color-scheme") {
-                root.enterSchemeMode();
-                return;
-            }
-            // Other command palette entries are dispatched to shell.qml, which
-            // owns the windows and state the commands operate on.
+        } else if (action.type === "toggle-theme") {
+            Theme.toggleMode();
             root.close();
-            root.commandRequested(entry.id);
-            return;
+        } else if (action.type === "open-scheme-picker") {
+            root.enterSchemeMode();
+        } else if (action.type === "command") {
+            // Commands owned by shell.qml operate on windows and shell state.
+            root.close();
+            root.commandRequested(action.id);
+        } else {
+            Logic.launchSelected(root.combinedResults, root.selectedIndex);
+            root.close();
         }
-        Logic.launchSelected(root.combinedResults, root.selectedIndex);
-        root.close();
     }
 
     function enterSchemeMode() {
@@ -229,10 +232,12 @@ PanelWindow {
         TapHandler {
             onTapped: eventPoint => {
                 const panelPos = backdrop.mapFromItem(panel, 0, 0);
-                const x = eventPoint.position.x;
-                const y = eventPoint.position.y;
-                const inside = x >= panelPos.x && y >= panelPos.y && x <= panelPos.x + panel.width && y <= panelPos.y + panel.height;
-                if (!inside)
+                if (!Logic.pointInRect(eventPoint.position.x, eventPoint.position.y, {
+                    x: panelPos.x,
+                    y: panelPos.y,
+                    width: panel.width,
+                    height: panel.height
+                }))
                     root.close();
             }
         }
@@ -329,35 +334,31 @@ PanelWindow {
 
                     onTextChanged: {
                         root.selectedIndex = 0;
-                        if (root.showKeybinds || root.schemeMode) {
-                            fileSearchDebounce.stop();
-                            fileSearchProcess.running = false;
-                            root.fileResults = [];
-                            return;
-                        }
-                        if (searchField.text.startsWith(":") || searchField.text.startsWith(">")) {
-                            fileSearchDebounce.stop();
-                            fileSearchProcess.running = false;
-                            root.fileResults = [];
-                            return;
-                        }
-                        var query = searchField.text.trim();
-                        if (query.length < 2) {
-                            fileSearchDebounce.stop();
-                            fileSearchProcess.running = false;
-                            root.fileResults = [];
-                        } else {
+                        if (Logic.shouldSearchFiles(searchField.text, {
+                            showKeybinds: root.showKeybinds,
+                            schemeMode: root.schemeMode
+                        })) {
                             fileSearchDebounce.restart();
+                        } else {
+                            fileSearchDebounce.stop();
+                            fileSearchProcess.running = false;
+                            root.fileResults = [];
                         }
                     }
 
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_Escape) {
-                            if (root.showKeybinds)
+                            const action = Logic.escapeAction({
+                                showKeybinds: root.showKeybinds,
+                                schemeMode: root.schemeMode,
+                                emojiMode: root.emojiMode,
+                                commandMode: root.commandMode
+                            });
+                            if (action === "toggle-keybinds")
                                 root.toggleKeybinds();
-                            else if (root.schemeMode)
+                            else if (action === "exit-scheme-mode")
                                 root.exitSchemeMode();
-                            else if (root.emojiMode || root.commandMode)
+                            else if (action === "clear-search")
                                 searchField.text = "";
                             else
                                 root.close();
@@ -379,13 +380,11 @@ PanelWindow {
                         }
 
                         if (event.key === Qt.Key_Down) {
-                            if (root.selectedIndex < root.combinedResults.length - 1)
-                                root.selectedIndex++;
+                            root.selectedIndex = Logic.moveSelection(root.selectedIndex, 1, root.combinedResults.length);
                             listView.positionViewAtIndex(root.selectedIndex, ListView.Contain);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Up) {
-                            if (root.selectedIndex > 0)
-                                root.selectedIndex--;
+                            root.selectedIndex = Logic.moveSelection(root.selectedIndex, -1, root.combinedResults.length);
                             listView.positionViewAtIndex(root.selectedIndex, ListView.Contain);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -482,11 +481,7 @@ PanelWindow {
                         id: listView
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: {
-                            const rows = root.schemeMode ? 6 : 5;
-                            const rowHeight = root.schemeMode ? 52 : 44;
-                            return Math.min(rows * rowHeight + (rows - 1) * 2 + 8 + 4, contentHeight + topMargin + bottomMargin);
-                        }
+                        height: Logic.listHeight(root.schemeMode, contentHeight, spacing, topMargin, bottomMargin)
                         clip: true
                         model: root.combinedResults
                         spacing: 2
@@ -557,7 +552,7 @@ PanelWindow {
                             required property var modelData
                             required property int index
                             width: listView.width - 12
-                            height: modelData.kind === "scheme" ? 52 : modelData.kind === "file" ? 46 : 44
+                            height: Logic.entryHeight(modelData.kind)
 
                             Loader {
                                 anchors.fill: parent

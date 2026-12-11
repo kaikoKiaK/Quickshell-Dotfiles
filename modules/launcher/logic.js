@@ -188,6 +188,73 @@ function schemeResults(schemes, query, currentId) {
   });
 }
 
+// ── Launcher state and action logic ────────────────────────────────────────
+var entryHeights = {
+  scheme: 52,
+  file: 46,
+  default: 44,
+};
+
+function inputMode(text, schemeMode) {
+  if (schemeMode) return "scheme";
+  if (text.startsWith(":")) return "emoji";
+  if (text.startsWith(">")) return "command";
+  return "search";
+}
+
+function resultsForMode(state) {
+  if (state.schemeMode)
+    return schemeResults(state.schemeInfo, state.schemeQuery, state.currentScheme);
+  if (state.emojiMode)
+    return emojiResults(state.emojiData, state.emojiQuery);
+  if (state.commandMode)
+    return commandResults(state.commandQuery);
+  return combinedResults(state.apps, state.files, state.query);
+}
+
+function actionForEntry(entry) {
+  if (!entry) return { type: "launch" };
+  if (entry.kind === "scheme") return { type: "set-scheme", id: entry.id };
+  if (entry.kind === "command") {
+    if (entry.id === "toggle-theme") return { type: "toggle-theme" };
+    if (entry.id === "switch-color-scheme") return { type: "open-scheme-picker" };
+    return { type: "command", id: entry.id };
+  }
+  return { type: "launch" };
+}
+
+function escapeAction(state) {
+  if (state.showKeybinds) return "toggle-keybinds";
+  if (state.schemeMode) return "exit-scheme-mode";
+  if (state.emojiMode || state.commandMode) return "clear-search";
+  return "close";
+}
+
+function shouldSearchFiles(text, state) {
+  if (state.showKeybinds || state.schemeMode) return false;
+  if (text.startsWith(":") || text.startsWith(">")) return false;
+  return text.trim().length >= 2;
+}
+
+function moveSelection(current, delta, count) {
+  if (count <= 0) return 0;
+  return Math.max(0, Math.min(count - 1, current + delta));
+}
+
+function entryHeight(kind) {
+  return entryHeights[kind] !== undefined ? entryHeights[kind] : entryHeights.default;
+}
+
+function listHeight(schemeMode, contentHeight, spacing, topMargin, bottomMargin) {
+  var rows = schemeMode ? 6 : 5;
+  var rowHeight = schemeMode ? entryHeights.scheme : entryHeights.default;
+  return Math.min(rows * rowHeight + (rows - 1) * spacing + topMargin + bottomMargin, contentHeight + topMargin + bottomMargin);
+}
+
+function pointInRect(x, y, rect) {
+  return x >= rect.x && y >= rect.y && x <= rect.x + rect.width && y <= rect.y + rect.height;
+}
+
 function runFileSearch(query, fileSearchProcess) {
   if (query.length < 2) {
     return;
