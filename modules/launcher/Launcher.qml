@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import "../theme"
+import "../clipboard"
 
 import Quickshell
 import Quickshell.Wayland
@@ -40,14 +41,19 @@ PanelWindow {
     // with a preview of the colours each one uses.
     property bool schemeMode: false
 
+    // Opened by the "Clipboard History" command.
+    property bool clipboardMode: false
+
     // `:query` is emoji mode, `>query` is command palette mode.
-    readonly property string inputMode: Logic.inputMode(searchField.text, root.schemeMode)
+    readonly property string inputMode: Logic.inputMode(searchField.text, root.schemeMode, root.clipboardMode)
     property bool emojiMode: root.inputMode === "emoji"
     property string emojiQuery: root.emojiMode ? searchField.text.slice(1).trim() : ""
     property var emojiData: []
     property bool commandMode: root.inputMode === "command"
     property string commandQuery: root.commandMode ? searchField.text.slice(1).trim() : ""
     property string schemeQuery: root.schemeMode ? searchField.text.trim() : ""
+    property string clipboardQuery: root.clipboardMode ? searchField.text.trim() : ""
+    property var clipboardResults: root.clipboardMode ? ClipboardHistory.filtered(root.clipboardQuery) : []
 
     property var filteredApps: Logic.filteredApps(DesktopEntries.applications.values, searchField.text.toLowerCase().trim())
 
@@ -60,6 +66,8 @@ PanelWindow {
         schemeInfo: Theme.schemeInfo,
         schemeQuery: root.schemeQuery,
         currentScheme: Theme.scheme,
+        clipboardMode: root.clipboardMode,
+        clipboardResults: root.clipboardResults,
         emojiMode: root.emojiMode,
         emojiData: root.emojiData,
         emojiQuery: root.emojiQuery,
@@ -121,10 +129,12 @@ PanelWindow {
             root.fileResults = [];
             root.showKeybinds = false;
             root.schemeMode = false;
+            root.clipboardMode = false;
             searchField.forceActiveFocus();
         } else {
             fileSearchProcess.running = false;
             root.schemeMode = false;
+            root.clipboardMode = false;
         }
     }
 
@@ -138,6 +148,11 @@ PanelWindow {
             root.close();
         } else if (action.type === "open-scheme-picker") {
             root.enterSchemeMode();
+        } else if (action.type === "open-clipboard-history") {
+            root.enterClipboardMode();
+        } else if (action.type === "copy-clipboard") {
+            ClipboardHistory.copy(action.text);
+            root.close();
         } else if (action.type === "command") {
             // Commands owned by shell.qml operate on windows and shell state.
             root.close();
@@ -153,6 +168,7 @@ PanelWindow {
         root.fileResults = [];
         fileSearchProcess.running = false;
         root.schemeMode = true;
+        root.clipboardMode = false;
         searchField.text = "";
         root.selectedIndex = 0;
         searchField.forceActiveFocus();
@@ -165,9 +181,28 @@ PanelWindow {
         searchField.forceActiveFocus();
     }
 
+    function enterClipboardMode() {
+        root.showKeybinds = false;
+        root.fileResults = [];
+        fileSearchProcess.running = false;
+        root.schemeMode = false;
+        root.clipboardMode = true;
+        searchField.text = "";
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
+    function exitClipboardMode() {
+        root.clipboardMode = false;
+        searchField.text = "";
+        root.selectedIndex = 0;
+        searchField.forceActiveFocus();
+    }
+
     function toggleKeybinds() {
         root.showKeybinds = !root.showKeybinds;
         root.schemeMode = false;
+        root.clipboardMode = false;
         searchField.text = "";
         root.selectedIndex = 0;
         root.fileResults = [];
@@ -180,6 +215,7 @@ PanelWindow {
     function toggleEmoji() {
         root.showKeybinds = false;
         root.schemeMode = false;
+        root.clipboardMode = false;
         root.fileResults = [];
         fileSearchProcess.running = false;
         if (root.emojiMode) {
@@ -196,6 +232,7 @@ PanelWindow {
     function openEmoji(query) {
         root.showKeybinds = false;
         root.schemeMode = false;
+        root.clipboardMode = false;
         root.fileResults = [];
         fileSearchProcess.running = false;
         searchField.text = ":" + (query !== undefined && query !== null ? String(query) : "");
@@ -210,6 +247,7 @@ PanelWindow {
         root.fileResults = [];
         root.showKeybinds = false;
         root.schemeMode = false;
+        root.clipboardMode = false;
         fileSearchProcess.running = false;
         root.closeRequested();
     }
@@ -305,8 +343,9 @@ PanelWindow {
                     id: searchIcon
                     anchors.verticalCenter: parent.verticalCenter
                     // Terminal glyph signals command palette mode, palette
-                    // glyph signals the color scheme picker.
-                    text: root.schemeMode ? "󰏘" : root.commandMode ? "\uf120" : "\uf002"
+                    // glyph signals the color scheme picker, clipboard glyph
+                    // signals the clipboard history.
+                    text: root.clipboardMode ? "\uf0ea" : root.schemeMode ? "󰏘" : root.commandMode ? "\uf120" : "\uf002"
                     color: Theme.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
@@ -326,7 +365,7 @@ PanelWindow {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: root.schemeMode ? "Search color schemes..." : root.showKeybinds ? "Search keybinds..." : root.commandMode ? "Search commands..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
+                        text: root.clipboardMode ? "Search clipboard history..." : root.schemeMode ? "Search color schemes..." : root.showKeybinds ? "Search keybinds..." : root.commandMode ? "Search commands..." : root.emojiMode ? "Search emojis..." : "Search applications and files..."
                         color: Theme.textGhost
                         font: searchField.font
                         visible: searchField.text === ""
@@ -336,7 +375,8 @@ PanelWindow {
                         root.selectedIndex = 0;
                         if (Logic.shouldSearchFiles(searchField.text, {
                             showKeybinds: root.showKeybinds,
-                            schemeMode: root.schemeMode
+                            schemeMode: root.schemeMode,
+                            clipboardMode: root.clipboardMode
                         })) {
                             fileSearchDebounce.restart();
                         } else {
@@ -351,6 +391,7 @@ PanelWindow {
                             const action = Logic.escapeAction({
                                 showKeybinds: root.showKeybinds,
                                 schemeMode: root.schemeMode,
+                                clipboardMode: root.clipboardMode,
                                 emojiMode: root.emojiMode,
                                 commandMode: root.commandMode
                             });
@@ -358,6 +399,8 @@ PanelWindow {
                                 root.toggleKeybinds();
                             else if (action === "exit-scheme-mode")
                                 root.exitSchemeMode();
+                            else if (action === "exit-clipboard-mode")
+                                root.exitClipboardMode();
                             else if (action === "clear-search")
                                 searchField.text = "";
                             else
@@ -481,7 +524,7 @@ PanelWindow {
                         id: listView
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: Logic.listHeight(root.schemeMode, contentHeight, spacing, topMargin, bottomMargin)
+                        height: Logic.listHeight(root.inputMode, contentHeight, spacing, topMargin, bottomMargin)
                         clip: true
                         model: root.combinedResults
                         spacing: 2
@@ -541,7 +584,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: root.combinedResults.length === 0
-                            text: root.schemeMode ? "No color schemes found" : root.commandMode ? "No commands found" : root.emojiMode ? "No emojis found" : "No results"
+                            text: root.clipboardMode ? "Clipboard history is empty" : root.schemeMode ? "No color schemes found" : root.commandMode ? "No commands found" : root.emojiMode ? "No emojis found" : "No results"
                             color: Theme.textGhost
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 14
@@ -567,6 +610,8 @@ PanelWindow {
                                         return commandComponent;
                                     if (delegateRoot.modelData.kind === "scheme")
                                         return schemeComponent;
+                                    if (delegateRoot.modelData.kind === "clipboard")
+                                        return clipboardComponent;
                                     return calcComponent;
                                 }
                             }
@@ -653,6 +698,21 @@ PanelWindow {
                                     schemeDescription: delegateRoot.modelData.description
                                     schemeColors: delegateRoot.modelData.colors
                                     isCurrent: delegateRoot.modelData.isCurrent
+                                    isSelected: delegateRoot.index === root.selectedIndex
+                                    itemIndex: delegateRoot.index
+                                    width: listView.width - 12
+
+                                    onActivated: root.launchSelected()
+                                    onHoverChanged: idx => root.selectedIndex = idx
+                                }
+                            }
+
+                            Component {
+                                id: clipboardComponent
+                                ClipboardEntry {
+                                    preview: delegateRoot.modelData.preview
+                                    lines: delegateRoot.modelData.lines
+                                    chars: delegateRoot.modelData.chars
                                     isSelected: delegateRoot.index === root.selectedIndex
                                     itemIndex: delegateRoot.index
                                     width: listView.width - 12

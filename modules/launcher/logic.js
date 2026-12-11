@@ -136,6 +136,13 @@ var commandExamples = [
     glyph: "󰏘",
   },
   {
+    id: "clipboard-history",
+    name: "Clipboard History",
+    description: "Search and copy from recent clipboard entries",
+    category: "Tools",
+    glyph: "\uf0ea",
+  },
+  {
     id: "open-settings",
     name: "Open Settings",
     description: "Open system and Hyprland settings",
@@ -191,12 +198,14 @@ function schemeResults(schemes, query, currentId) {
 // ── Launcher state and action logic ────────────────────────────────────────
 var entryHeights = {
   scheme: 52,
+  clipboard: 56,
   file: 46,
   default: 44,
 };
 
-function inputMode(text, schemeMode) {
+function inputMode(text, schemeMode, clipboardMode) {
   if (schemeMode) return "scheme";
+  if (clipboardMode) return "clipboard";
   if (text.startsWith(":")) return "emoji";
   if (text.startsWith(">")) return "command";
   return "search";
@@ -205,6 +214,8 @@ function inputMode(text, schemeMode) {
 function resultsForMode(state) {
   if (state.schemeMode)
     return schemeResults(state.schemeInfo, state.schemeQuery, state.currentScheme);
+  if (state.clipboardMode)
+    return state.clipboardResults;
   if (state.emojiMode)
     return emojiResults(state.emojiData, state.emojiQuery);
   if (state.commandMode)
@@ -215,9 +226,11 @@ function resultsForMode(state) {
 function actionForEntry(entry) {
   if (!entry) return { type: "launch" };
   if (entry.kind === "scheme") return { type: "set-scheme", id: entry.id };
+  if (entry.kind === "clipboard") return { type: "copy-clipboard", text: entry.text };
   if (entry.kind === "command") {
     if (entry.id === "toggle-theme") return { type: "toggle-theme" };
     if (entry.id === "switch-color-scheme") return { type: "open-scheme-picker" };
+    if (entry.id === "clipboard-history") return { type: "open-clipboard-history" };
     return { type: "command", id: entry.id };
   }
   return { type: "launch" };
@@ -226,12 +239,13 @@ function actionForEntry(entry) {
 function escapeAction(state) {
   if (state.showKeybinds) return "toggle-keybinds";
   if (state.schemeMode) return "exit-scheme-mode";
+  if (state.clipboardMode) return "exit-clipboard-mode";
   if (state.emojiMode || state.commandMode) return "clear-search";
   return "close";
 }
 
 function shouldSearchFiles(text, state) {
-  if (state.showKeybinds || state.schemeMode) return false;
+  if (state.showKeybinds || state.schemeMode || state.clipboardMode) return false;
   if (text.startsWith(":") || text.startsWith(">")) return false;
   return text.trim().length >= 2;
 }
@@ -245,9 +259,9 @@ function entryHeight(kind) {
   return entryHeights[kind] !== undefined ? entryHeights[kind] : entryHeights.default;
 }
 
-function listHeight(schemeMode, contentHeight, spacing, topMargin, bottomMargin) {
-  var rows = schemeMode ? 6 : 5;
-  var rowHeight = schemeMode ? entryHeights.scheme : entryHeights.default;
+function listHeight(mode, contentHeight, spacing, topMargin, bottomMargin) {
+  var rows = mode === "scheme" || mode === "clipboard" ? 6 : 5;
+  var rowHeight = mode === "clipboard" ? entryHeights.clipboard : mode === "scheme" ? entryHeights.scheme : entryHeights.default;
   return Math.min(rows * rowHeight + (rows - 1) * spacing + topMargin + bottomMargin, contentHeight + topMargin + bottomMargin);
 }
 

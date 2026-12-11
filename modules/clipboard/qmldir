@@ -1,0 +1,2 @@
+module clipboard
+singleton ClipboardHistory 1.0 ClipboardHistory.qml
