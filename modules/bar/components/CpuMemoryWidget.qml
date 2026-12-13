@@ -84,10 +84,14 @@ Item {
 
     Process {
         id: tempReader
-        command: ["cat", "/sys/class/thermal/thermal_zone3/temp"]
+        // Resolve the CPU sensor by name instead of a fixed thermal_zoneN,
+        // since BIOS settings can renumber zones between boots.
+        command: ["sh", Quickshell.shellPath("modules/bar/scripts/cpu-temp.sh")]
         stdout: SplitParser {
             onRead: function (line) {
-                root.cpuTemp = parseFloat(line) / 1000;
+                var millidegrees = parseFloat(line);
+                if (!isNaN(millidegrees))
+                    root.cpuTemp = millidegrees / 1000;
             }
         }
     }
